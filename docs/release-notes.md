@@ -74,6 +74,8 @@ Everything was tested on one Mac with Apple silicon, running macOS 27.3. The app
 
 The Claude Code looks were seen before the mod became separate in 0.3.0. With the separate mod, theme changes were confirmed in Claude Code desktop 20.3155.1, but not for each theme.
 
+With 0.5.0, all five apps were also seen changing after macOS was switched from the Tintara menu. This was not repeated for each theme.
+
 ## Performance
 
 | Measurement | Goal | Result |
@@ -97,7 +99,6 @@ The Claude Code looks were seen before the mod became separate in 0.3.0. With th
 
 ## Not tested yet
 
-- How Codex, Claude Code and Warp look after macOS itself switches between light and dark. Zed and VS Code were checked in separate test copies, with the Nature theme.
 - How Claude Code desktop looks after you restore the original colors.
 - Turning Launch at Login on and off, and whether it still works after an update.
 - Several VS Code or Codex windows at once, and VS Code projects with their own color settings.

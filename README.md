@@ -13,7 +13,7 @@ Switch the color theme of Codex, Claude Code, Zed, Warp and VS Code together, fr
 - **No network access.** Tintara itself makes no network connections.
 
 > [!NOTE]
-> Tintara is at an early stage. There is no signed download yet, so you build it yourself.
+> Tintara is at an early stage. It does not come as a signed download; you build it from source.
 
 ## Supported apps
 

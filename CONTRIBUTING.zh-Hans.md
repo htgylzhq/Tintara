@@ -36,6 +36,8 @@ app/build/Tintara.app/Contents/MacOS/Tintara --sandbox /tmp/tintara-test
 
 想看其他语言，加上 `-AppleLanguages "(ja)"`。要写某个应用的设置目录（例如一份副本），再加 `--codex-home`、`--zed-config`、`--warp-home` 或 `--vscode-user`，Tintara 也会写入那个目录。
 
+带 `--sandbox` 时，macOS 外观的选项不可用。要使用它们，加上 `--change-macos`，这时会改变整台 Mac 的外观。
+
 ## 改动用户设置的规则
 
 - 写入前先记录原值，写入后读回核对。
@@ -43,7 +45,7 @@ app/build/Tintara.app/Contents/MacOS/Tintara --sandbox /tmp/tintara-test
 - 只改主题相关的设置。格式不明时不写入。
 - 适配器只算出要改哪些文件，用一组 `Edit` 表示。写入和撤回只在 `Edit.swift` 里进行，只撤回这一次真正写过、而且整份内容至今没变的文件。不要从内容推断是谁写的。
 - 不替换只读文件。
-- 不重启任何应用，不改 macOS 的外观。
+- 不重启任何应用。只有用户在菜单或弹窗里选择时，才改 macOS 的外观。
 - 写入成功不等于窗口已经变色。把应用或版本列为“测试过”之前，要在屏幕上确认。
 
 ## 文字和翻译

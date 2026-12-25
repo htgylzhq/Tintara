@@ -24,17 +24,17 @@ private func make(_ text: String?) throws -> (Box, WarpAdapter, Engine) {
 }
 
 @Test(arguments: [original, "", "[general]\nx = 1\n"])
-func Warp切换明暗撤销并逐字节恢复(text: String) throws {
+func Warp切换撤销并逐字节恢复(text: String) throws {
     let (box, warp, engine) = try make(text)
-    #expect(engine.apply(Selection(.reading), to: ["warp"]) == ["warp": .written])
+    #expect(engine.apply(.reading, to: ["warp"]) == ["warp": .written])
     let theme = try #require(try box.text("warp/themes/tintara-parchment-light.yaml"))
     #expect(theme.contains("background: \'#F4ECD8\'\n") && theme.contains("\n  bright:\n    black: "))
-    #expect(engine.apply(Selection(.retro, .dark), to: ["warp"]) == ["warp": .written])
+    #expect(engine.apply(.retro, to: ["warp"]) == ["warp": .written])
     let written = try #require(try box.text("warp/settings.toml"))
-    #expect(written.contains("system_theme = false") && written.contains("theme = { custom = { name = \"Tintara solar dark\""))
+    #expect(written.contains("system_theme = true") && written.contains("selected_system_themes = { dark = { custom = { name = \"Tintara solar dark\""))
     #expect(try box.text("warp/themes/tintara-parchment-light.yaml") == theme)
     #expect(engine.undo() == ["warp": .written])
-    #expect(engine.current == Selection(.reading))
+    #expect(engine.current == .reading)
     #expect(engine.restore(["warp"]) == ["warp": .written])
     #expect(try box.text("warp/settings.toml") == text)
     #expect(try FileManager.default.contentsOfDirectory(atPath: warp.folder.appending(path: "themes").path).isEmpty)
@@ -42,7 +42,7 @@ func Warp切换明暗撤销并逐字节恢复(text: String) throws {
 
 @Test func Warp自己改写格式不算冲突而换主题算() throws {
     let (box, warp, engine) = try make(original)
-    _ = engine.apply(Selection(.reading), to: ["warp"])
+    _ = engine.apply(.reading, to: ["warp"])
     let written = try #require(try box.text("warp/settings.toml"))
     let line = try #require(written.split(separator: "\n").first { $0.hasPrefix("theme = ") })
     let path = warp.folder.appending(path: "themes/tintara-parchment-light.yaml").path
@@ -51,7 +51,7 @@ func Warp切换明暗撤销并逐字节恢复(text: String) throws {
     try box.put(written.replacingOccurrences(of: line, with: "theme = {custom={path=\'tintara-parchment-light.yaml\',name=\"Tintara parchment light\"}}"), "warp/settings.toml")
     #expect(engine.status(of: warp) == .saved(L.warpReloads))
     try box.put(written.replacingOccurrences(of: line, with: "theme = \"dracula\""), "warp/settings.toml")
-    #expect(engine.apply(Selection(.nature), to: ["warp"]) == ["warp": .conflict])
+    #expect(engine.apply(.nature, to: ["warp"]) == ["warp": .conflict])
 }
 
 @Test(arguments: [
@@ -60,7 +60,7 @@ func Warp切换明暗撤销并逐字节恢复(text: String) throws {
 ])
 func Warp设置写法不明时不写入(text: String) throws {
     let (box, _, engine) = try make(text)
-    guard case .failed = engine.apply(Selection(.reading), to: ["warp"])["warp"] else { Issue.record("应失败"); return }
+    guard case .failed = engine.apply(.reading, to: ["warp"])["warp"] else { Issue.record("应失败"); return }
     #expect(try box.text("warp/settings.toml") == text)
     #expect(try box.text("warp/themes/tintara-parchment-light.yaml") == nil)
 }

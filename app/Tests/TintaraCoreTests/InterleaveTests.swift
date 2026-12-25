@@ -10,8 +10,8 @@ func 写入期间的用户修改不会丢(app: String, operation: String) throws
         #expect(kinds > 0)
         steps += 1
     }
-    // Warp 首次接入和恢复各涉及 8 个主题文件和设置，之后切换只写设置。Zed 每次都写主题文件和设置。
-    #expect(steps == (app == "zed" ? 2 : operation == "switch" ? 1 : 9))
+    // Warp 首次接入和恢复各涉及 8 个主题文件和设置，之后切换只写设置。Zed 则是之后切换只写主题文件。
+    #expect(steps == (operation == "switch" ? 1 : app == "zed" ? 2 : 9))
 }
 
 private final class Insertion: @unchecked Sendable {
@@ -34,7 +34,7 @@ private func insert(at step: Int, _ app: String, _ operation: String) throws -> 
         warp.installDelay = 0
         let adapter: any Adapter = app == "warp" ? warp : ZedAdapter(folder: box.sandbox.root.appending(path: "zed"), isRunning: { true })
         let engine = try Engine(sandbox: box.sandbox, adapters: [adapter])
-        if operation != "connect" { _ = engine.apply(Selection(.reading), to: [app]) }
+        if operation != "connect" { _ = engine.apply(.reading, to: [app]) }
         func contents() throws -> [String: String?] { try Dictionary(uniqueKeysWithValues: ([settings] + themes).map { ($0, try box.text($0)) }) }
         let before = try contents(), managed = engine.managed
 
@@ -48,7 +48,7 @@ private func insert(at step: Int, _ app: String, _ operation: String) throws -> 
                 insertion.mine[path] = new
                 try? sandbox.write(Data(new.utf8), to: path)
             }
-        }) { operation == "restore" ? engine.restore([app]) : engine.apply(operation == "switch" ? Selection(.nature, .dark) : Selection(.reading), to: [app]) }
+        }) { operation == "restore" ? engine.restore([app]) : engine.apply(operation == "switch" ? .nature : .reading, to: [app]) }
 
         guard insertion.count > step else { return nil }
         guard !insertion.mine.isEmpty else { continue }
@@ -69,7 +69,7 @@ private func edited(_ text: String, _ kind: String, _ app: String, _ operation: 
     case ("unsupported", _): return text.replacing(theme, with: "theme = \"mine\" # custom")
     // 恰好等于 Tintara 要写的值。
     case ("same value", "connect"): return text + system + "\n"
-    case ("same value", "switch"): return text.replacingOccurrences(of: system, with: "system_theme = false")
+    case ("same value", "switch"): return text.replacing(#/(?m)^theme = .*$/#) { $0.output.replacingOccurrences(of: "parchment", with: "sage") }
     case ("same value", _): return text.replacingOccurrences(of: system + "\n", with: "")
     default: return text.replacing(theme, with: "theme = \"mine\"")
     }
@@ -91,12 +91,12 @@ func 用户先做了同样的改动(app: String, operation: String) throws {
             ZedAdapter(folder: root.appending(path: "zed"), isRunning: { true }), VSCodeAdapter(folder: root.appending(path: "vscode"), isRunning: { true }),
         ]
         let engine = try Engine(sandbox: box.sandbox, adapters: all.filter { $0.id == app })
-        if operation != "connect" { _ = engine.apply(Selection(.reading), to: [app]) }
+        if operation != "connect" { _ = engine.apply(.reading, to: [app]) }
         return (box, engine)
     }
     func run(_ engine: Engine) -> Outcome? {
         if operation == "restore" { return engine.restore([app])[app] }
-        return engine.apply(operation == "switch" ? Selection(.nature, .dark) : Selection(.reading), to: [app])[app]
+        return engine.apply(operation == "switch" ? .nature : .reading, to: [app])[app]
     }
     // 先完整跑一次，记下每一步写的文件和结果。
     let (sample, first) = try prepare(), plan = Insertion()

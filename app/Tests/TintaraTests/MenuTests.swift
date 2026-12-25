@@ -7,12 +7,20 @@ import Testing
 @MainActor
 @Suite(.serialized)
 struct MenuTests {
-    private func start() async throws -> (AppDelegate, Sandbox) {
+    /// 代替真实的 macOS 外观，测试不能改动这台电脑。
+    private final class FakeMac: @unchecked Sendable {
+        var state = MacAppearance.State(isAutomatic: false, isDark: false)
+        var ignoresWrites = false
+        var control: MacAppearance { MacAppearance(read: { self.state }, write: { if !self.ignoresWrites { self.state = $0 } }) }
+    }
+
+    private func start(mac: FakeMac? = nil, prepare: (Sandbox) throws -> Void = { _ in }) async throws -> (AppDelegate, Sandbox) {
         _ = NSApplication.shared
         let root = FileManager.default.temporaryDirectory.appending(path: "tintara-\(UUID().uuidString)")
         let sandbox = try Sandbox.create(at: root)
         try Preferences(enabledApps: ["claude", "zed"]).save(to: sandbox)
-        let delegate = try AppDelegate(sandbox: sandbox)
+        try prepare(sandbox)
+        let delegate = try AppDelegate(sandbox: sandbox, mac: mac?.control)
         delegate.applicationDidFinishLaunching(Notification(name: NSApplication.didFinishLaunchingNotification))
         try await wait { delegate.menu.items.contains { $0.title.hasPrefix("Zed") } }
         return (delegate, sandbox)
@@ -53,19 +61,79 @@ struct MenuTests {
         #expect(try zedAdapter(sandbox).read() == zedAdapter(sandbox).target(for: .nature))
         #expect(try ClaudeAdapter(sandbox: sandbox).read() == ["theme": "sage"])
         #expect(try CodexAdapter(folder: sandbox.root.appending(path: "codex"), launchedAt: { nil }).read().isEmpty)
-        try press(L.dark, in: delegate.menu)
-        try await wait { !delegate.isBusy }
-        #expect(delegate.menu.items.first { $0.title == L.dark }?.state == .on)
-        #expect(delegate.menu.items.first { $0.title.hasPrefix(L.nature) }?.state == .on)
-        #expect(try ClaudeAdapter(sandbox: sandbox).read() == ["theme": "sage", "mode": "dark"])
-        #expect(titles(delegate).contains { $0.hasPrefix(L.undo(2).prefix { $0 != "2" }) })
-        try press(L.undo, in: delegate.menu)
-        try await wait { !delegate.isBusy }
-        #expect(delegate.menu.items.first { $0.title == L.system }?.state == .on)
+        #expect(titles(delegate).contains(L.undo(2)))
         try press(L.undo, in: delegate.menu)
         try await wait { !delegate.isBusy }
         #expect(delegate.menu.items.first { $0.title.hasPrefix(L.reading) }?.state == .on)
         #expect(try ClaudeAdapter(sandbox: sandbox).read() == ["theme": "parchment"])
+    }
+
+    private func isOn(_ appearance: Appearance, _ delegate: AppDelegate) -> Bool {
+        delegate.menu.items.first { $0.title == appearance.name }?.state == .on
+    }
+
+    @Test func 外观选项直接切换系统且不写应用() async throws {
+        let mac = FakeMac(), (delegate, sandbox) = try await start(mac: mac)
+        defer { cleanUp(sandbox) }
+        try press(L.reading, in: delegate.menu)
+        try await wait { !delegate.isBusy }
+        for (title, state) in [(L.dark, MacAppearance.State(isAutomatic: false, isDark: true)), (L.automatic, .init(isAutomatic: true, isDark: true)),
+                               (L.light, .init(isAutomatic: false, isDark: false))] {
+            try press(title, in: delegate.menu)
+            #expect(mac.state == state && !delegate.isBusy)
+        }
+        #expect(isOn(.light, delegate) && titles(delegate).contains(L.undo(1)))
+        // 在系统设置里切换后，菜单显示系统现值。
+        mac.state = .init(isAutomatic: true, isDark: true)
+        delegate.menuWillOpen(delegate.menu)
+        try await wait { isOn(.automatic, delegate) }
+        #expect(!isOn(.light, delegate) && !isOn(.dark, delegate))
+        // 系统没有照做时要说明，不显示成已切换。
+        mac.ignoresWrites = true
+        try press(L.light, in: delegate.menu)
+        #expect(titles(delegate).contains(L.pair(L.macAppearance, L.failed(L.macUnchanged))) && isOn(.automatic, delegate))
+    }
+
+    @Test func 隔离实例不能切换系统外观() async throws {
+        let (delegate, sandbox) = try await start()
+        defer { cleanUp(sandbox) }
+        for appearance in Appearance.allCases { #expect(delegate.menu.items.first { $0.title == appearance.name }?.isEnabled == false) }
+    }
+
+    /// 0.4 把 Claude Code 固定为深色时留下的文件和记录。
+    private func pinnedDark(_ sandbox: Sandbox) throws {
+        try sandbox.write(Data(#"{"format":1,"version":1,"theme":"latte","large":false,"mode":"dark"}"#.utf8), to: "claude/intent.json")
+        try sandbox.write(Data(#"""
+        {"records":{"claude":{"baseline":{},"written":{"theme":"latte","mode":"dark"},"group":"latte","appearance":"dark","isPending":false}},
+         "history":[],"selection":{"group":"latte","appearance":"dark"}}
+        """#.utf8), to: "state/journal.json")
+    }
+
+    @Test(arguments: [Appearance.light, .dark, nil]) func 旧版固定的应用在选主题时先询问(answer: Appearance?) async throws {
+        let mac = FakeMac(), (delegate, sandbox) = try await start(mac: mac, prepare: pinnedDark)
+        defer { cleanUp(sandbox) }
+        var asked: [[Appearance]] = []
+        delegate.askUnpin = { asked.append([$0, $1]); return answer }
+        #expect(isOn(.light, delegate))
+        try press(L.nature, in: delegate.menu)
+        try await wait { !delegate.isBusy }
+        #expect(asked == [[.dark, .light]])
+        let written = try ClaudeAdapter(sandbox: sandbox).read()
+        #expect(written == (answer == nil ? ["theme": "latte", "mode": "dark"] : ["theme": "sage"]))
+        #expect(mac.state.look == (answer ?? .light))
+        guard answer != nil else { return }
+        try press(L.retro, in: delegate.menu)
+        try await wait { !delegate.isBusy }
+        #expect(asked.count == 1)
+    }
+
+    @Test func 旧版固定的应用在选外观后跟随系统() async throws {
+        let mac = FakeMac(), (delegate, sandbox) = try await start(mac: mac, prepare: pinnedDark)
+        defer { cleanUp(sandbox) }
+        delegate.askUnpin = { _, _ in Issue.record("已经明确选择，不应再问"); return nil }
+        try press(L.light, in: delegate.menu)
+        try await wait { !delegate.isBusy }
+        #expect(try ClaudeAdapter(sandbox: sandbox).read() == ["theme": "latte"])
     }
 
     @Test func 冲突时默认保留并可手动重新同步() async throws {
@@ -111,7 +179,7 @@ struct MenuTests {
         _ = NSApplication.shared
         let sandbox = try Sandbox.create(at: FileManager.default.temporaryDirectory.appending(path: "tintara-\(UUID().uuidString)"))
         defer { cleanUp(sandbox) }
-        _ = try Engine(sandbox: sandbox, adapters: [zedAdapter(sandbox)]).apply(Selection(.nature), to: ["zed"])
+        _ = try Engine(sandbox: sandbox, adapters: [zedAdapter(sandbox)]).apply(.nature, to: ["zed"])
         let delegate = try AppDelegate(sandbox: sandbox)
         delegate.applicationDidFinishLaunching(Notification(name: NSApplication.didFinishLaunchingNotification))
         try await wait { delegate.enabled == ["zed"] }
@@ -128,13 +196,13 @@ struct MenuTests {
             VSCodeAdapter(folder: sandbox.root.appending(path: "vscode"), isRunning: { false }),
         ])
         let ids = Set(engine.adapters.map(\.id)), clock = ContinuousClock()
-        _ = engine.apply(Selection(.reading), to: ids)
+        _ = engine.apply(.reading, to: ids)
         func report(_ name: String, _ times: [Duration]) {
             let sorted = times.map { Double($0.components.attoseconds) / 1e15 + Double($0.components.seconds) * 1000 }.sorted()
             print("BENCH \(name) n=\(sorted.count) 中位 \(sorted[sorted.count / 2]) P95 \(sorted[Int(Double(sorted.count) * 0.95)]) 最大 \(sorted.last!) ms")
         }
         report("五个应用一次写入", (0..<30).map { step in
-            clock.measure { #expect(engine.apply(Selection.all[(step + 1) % Selection.all.count], to: ids).values.allSatisfy { $0 == .written }) }
+            clock.measure { #expect(engine.apply(ThemeGroup.all[(step + 1) % ThemeGroup.all.count], to: ids).values.allSatisfy { $0 == .written }) }
         })
         var opens: [Duration] = []
         for _ in 0..<30 {

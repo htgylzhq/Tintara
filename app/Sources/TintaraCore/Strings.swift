@@ -40,14 +40,16 @@ public enum L {
     static var soft: String { t("柔和", "Soft", "ソフト") }
     static var parchment: String { t("羊皮纸", "Parchment", "羊皮紙") }
     static var sage: String { t("豆沙绿", "Sage Green", "セージグリーン") }
-    public static var system: String { t("跟随系统", "Match System", "システムに合わせる") }
+    public static var automatic: String { t("自动", "Auto", "自動") }
     public static var light: String { t("浅色", "Light", "ライト") }
     public static var dark: String { t("深色", "Dark", "ダーク") }
 
     // MARK: 菜单
 
     public static var isolated: String { t("Tintara · 隔离模式", "Tintara · Isolated Mode", "Tintara · 隔離モード") }
-    public static var appearance: String { t("外观模式", "Appearance", "外観モード") }
+    public static var macAppearance: String { t("macOS 外观", "macOS Appearance", "macOS の外観モード") }
+    public static var macUnavailable: String { t("此版本的 macOS 不支持", "not supported on this version of macOS", "この macOS では利用できません") }
+    public static var macUnchanged: String { t("macOS 没有切换", "macOS did not change", "macOS が切り替わりませんでした") }
     public static var switching: String { t("正在切换到最新选择…", "Switching to your latest choice…", "最新の選択に切り替えています…") }
     public static var appStatus: String { t("应用状态", "App Status", "アプリの状態") }
     public static var preview: String { t("预览…", "Preview…", "プレビュー…") }
@@ -117,9 +119,9 @@ public enum L {
     public static var manageTitle: String { t("管理应用", "Manage Apps", "アプリを管理") }
     public static var doneTitle: String { t("接入结果", "Results", "接続結果") }
     public static var setupText: String {
-        t("接入后会使用「阅读 · 跟随系统」，之后可在菜单栏随时更换。原来的设置会先记录下来，可以恢复。未选中的应用不会改动。",
-          "Connected apps start with Reading · Match System. You can change this anytime from the menu bar. Your current settings are recorded first so you can restore them. Apps you leave unchecked are not changed.",
-          "接続すると「読書 · システムに合わせる」が適用されます。メニューバーからいつでも変更できます。元の設定は先に記録されるので、後で戻せます。選択していないアプリは変更しません。")
+        t("接入后会使用「阅读」主题，浅色或深色跟随 macOS。之后可在菜单栏随时更换。原来的设置会先记录下来，可以恢复。未选中的应用不会改动。",
+          "Connected apps start with the Reading theme and follow the macOS appearance. You can change this anytime from the menu bar. Your current settings are recorded first so you can restore them. Apps you leave unchecked are not changed.",
+          "接続すると「読書」テーマが適用され、ライトとダークは macOS に合わせて切り替わります。メニューバーからいつでも変更できます。元の設定は先に記録されるので、後で戻せます。選択していないアプリは変更しません。")
     }
     public static var manageText: String {
         t("取消勾选的应用保留当前外观，不再参与切换，但撤销和恢复仍会影响它们。要换回原来的配色，请在菜单里该应用的子菜单中恢复。",
@@ -172,6 +174,25 @@ public enum L {
     }
     public static var restore: String { t("恢复", "Restore", "元に戻す") }
 
+    // MARK: 旧版固定过明暗
+
+    public static func unpinTitle(_ mac: Appearance) -> String {
+        mac == .dark
+            ? t("应用将跟随 macOS 变为深色", "Your apps will follow macOS and turn dark", "アプリが macOS に合わせてダークになります")
+            : t("应用将跟随 macOS 变为浅色", "Your apps will follow macOS and turn light", "アプリが macOS に合わせてライトになります")
+    }
+    public static var unpinText: String {
+        t("这些应用之前单独固定了浅色或深色。从 0.5.0 起，它们一律跟随 macOS。也可以改为切换 macOS，让应用保持现在的明暗。",
+          "These apps were set to light or dark separately from macOS. Starting with 0.5.0, they always follow macOS. To keep their current look, you can switch macOS instead.",
+          "これらのアプリは、macOS とは別にライトまたはダークに固定されていました。0.5.0 以降は常に macOS に合わせます。現在の外観を保つには、macOS 側を切り替えてください。")
+    }
+    public static var follow: String { t("跟随 macOS", "Follow macOS", "macOS に合わせる") }
+    public static func switchMac(_ look: Appearance) -> String {
+        look == .dark
+            ? t("把 macOS 切换为深色", "Switch macOS to Dark", "macOS をダークに切り替える")
+            : t("把 macOS 切换为浅色", "Switch macOS to Light", "macOS をライトに切り替える")
+    }
+
     // MARK: 预览窗口
 
     public static var previewTitle: String { t("Tintara 预览", "Tintara Preview", "Tintara プレビュー") }
@@ -181,7 +202,7 @@ public enum L {
     }
     public static var sampleLink: String { t("打开设计说明", "Open the design notes", "デザインノートを開く") }
     public static var previewText: String {
-        t("预览不写入任何配置。应用时保留当前的外观模式。", "Previewing won’t change your settings. Applying a theme keeps your current appearance.", "プレビューでは設定を変更しません。適用時も現在の外観モードを維持します。")
+        t("预览不写入任何配置。应用主题不会改变 macOS 的外观。", "Previewing won’t change your settings. Applying a theme doesn’t change the macOS appearance.", "プレビューでは設定を変更しません。テーマを適用しても macOS の外観モードは変わりません。")
     }
     public static var applyPreview: String { t("应用到已选应用", "Apply to Included Apps", "対象のアプリに適用") }
 

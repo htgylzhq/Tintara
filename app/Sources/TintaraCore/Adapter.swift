@@ -20,7 +20,7 @@ public enum Status: Equatable, Sendable {
 public protocol Adapter: Sendable {
     var id: String { get }
     var name: String { get }
-    func target(for selection: Selection) throws -> Fields
+    func target(for group: ThemeGroup) throws -> Fields
     func read() throws -> Fields
     /// 从 expected 改成 fields 需要的文件改动，按写入顺序。现值已不是 expected 时抛出 changedMeanwhile。只计算，不写入。
     func edits(to fields: Fields, from expected: Fields) throws -> [Edit]
@@ -44,7 +44,6 @@ public extension Adapter {
     func admit(_: Fields, written _: Fields?) throws {}
     func migrated(_ fields: Fields) -> Fields { fields }
     func canReturn(to _: Fields) -> Bool { true }
-    func target(for group: ThemeGroup) throws -> Fields { try target(for: Selection(group)) }
 }
 
 public enum AdapterError: Error, Equatable {

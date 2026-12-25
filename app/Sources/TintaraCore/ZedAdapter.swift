@@ -1,6 +1,6 @@
 import Foundation
 
-/// 首次接入时把设置中的 theme 指向 Tintara 主题，之后换主题只改主题文件，换明暗才改设置，运行中的 Zed 会即时刷新。
+/// 首次接入时把设置中的 theme 指向 Tintara 主题，之后换主题只改主题文件，运行中的 Zed 会即时刷新。
 public struct ZedAdapter: Adapter {
     public let id = "zed"
     public let name = "Zed"
@@ -12,13 +12,13 @@ public struct ZedAdapter: Adapter {
 
     private static let theme = "file"
     private static let setting = "settings.theme"
-    static func settingValue(_ appearance: Appearance) -> String { """
+    static let settingValue = """
     {
-        "mode": "\(appearance.rawValue)",
-        "light": "\(appearance == .system ? ZedTheme.light : ZedTheme.fixedLight)",
-        "dark": "\(appearance == .system ? ZedTheme.dark : ZedTheme.fixedDark)"
+        "mode": "system",
+        "light": "\(ZedTheme.light)",
+        "dark": "\(ZedTheme.dark)"
       }
-    """ }
+    """
 
     public init(folder: URL, isRunning: @escaping @Sendable () -> Bool) {
         self.folder = folder
@@ -28,8 +28,8 @@ public struct ZedAdapter: Adapter {
     private var themeFile: ConfigFile { ConfigFile(url: folder.appending(path: "themes/tintara.json")) }
     private var settingsFile: ConfigFile { ConfigFile(url: folder.appending(path: "settings.json")) }
 
-    public func target(for selection: Selection) throws -> Fields {
-        [Self.theme: try ZedTheme.file(for: selection.group), Self.setting: Self.settingValue(selection.appearance)]
+    public func target(for group: ThemeGroup) throws -> Fields {
+        [Self.theme: try ZedTheme.file(for: group), Self.setting: Self.settingValue]
     }
 
     public func read() throws -> Fields { try fields(in: settingsFile.text()) }

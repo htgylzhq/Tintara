@@ -8,10 +8,11 @@ struct AppRow: Sendable {
 
 struct Snapshot: Sendable {
     var rows: [AppRow]
-    var current: Selection?
+    var current: ThemeGroup?
     var undoCount: Int
     var canRestore: Bool
     var managed: Set<String> = []
+    var pinned: [String: Appearance] = [:]
 }
 
 /// 所有读写在此串行执行，菜单不会因配置服务启动而卡住。
@@ -38,11 +39,11 @@ actor Controller {
     func snapshot() -> Snapshot {
         Snapshot(
             rows: engine.adapters.map { AppRow(id: $0.id, name: $0.name, status: engine.status(of: $0)) },
-            current: engine.current, undoCount: engine.undoCount, canRestore: engine.canRestore, managed: engine.managed)
+            current: engine.current, undoCount: engine.undoCount, canRestore: engine.canRestore, managed: engine.managed, pinned: engine.pinned)
     }
 
-    func apply(_ selection: Selection, to ids: Set<String>, force: Bool = false) -> [String: Outcome] {
-        engine.apply(selection, to: ids, force: force)
+    func apply(_ group: ThemeGroup, to ids: Set<String>, force: Bool = false) -> [String: Outcome] {
+        engine.apply(group, to: ids, force: force)
     }
     func undo() -> [String: Outcome] { engine.undo() }
     func restore(_ ids: Set<String>) -> [String: Outcome] { engine.restore(ids) }

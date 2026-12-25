@@ -25,9 +25,8 @@ public struct CodexAdapter: Adapter {
 
     private var file: ConfigFile { ConfigFile(url: folder.appending(path: "config.toml")) }
 
-    public func target(for selection: Selection) -> Fields {
-        let group = selection.group
-        var fields = [Self.modeKey: selection.appearance.rawValue]
+    public func target(for group: ThemeGroup) -> Fields {
+        var fields = [Self.modeKey: "system"]
         for (look, palette) in zip(Self.looks, [group.light, group.dark]) {
             for (name, value) in zip(Self.names, [palette.surface, palette.ink, palette.accent, "custom"]) {
                 fields["desktop.\(look).\(name)"] = value

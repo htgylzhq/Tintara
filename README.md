@@ -6,7 +6,7 @@ Switch the color theme of Codex, Claude Code, Zed, Warp and VS Code together, fr
 
 ![The four Tintara themes, each in light and dark](docs/images/themes-en.png)
 
-- **Four themes, each with a light and a dark look:** Reading, Nature, Retro and Soft. Follow the system appearance, or force light or dark.
+- **Four themes, each with a light and a dark look:** Reading, Nature, Retro and Soft. Switch macOS itself between Auto, Light and Dark from the same menu, and the apps follow.
 - **Most apps change right away.** Codex picks up the new theme after you restart it.
 - **Your settings stay yours.** Tintara changes only theme settings and records the previous values first. If you change a theme yourself, Tintara pauses that app instead of overwriting it.
 - **Easy to undo.** Step back through your last 10 switches, or restore the colors you had before Tintara.
@@ -80,7 +80,7 @@ Click the half-filled circle in the menu bar.
 | Menu item | What it does |
 |---|---|
 | Reading, Nature, Retro, Soft | Switches all included apps |
-| Match System, Light, Dark | Sets the appearance in those apps, not in macOS |
+| Auto, Light, Dark | Sets the macOS appearance, like System Settings does. The included apps follow it. Undo and restore do not affect it |
 | Preview… | Shows the themes without changing anything |
 | Manage Apps… | Chooses which apps are included. Apps you remove keep their current look, but undo and restore still affect them |
 | Undo Last Switch | Goes back one switch |
@@ -95,6 +95,7 @@ Tintara uses your macOS language and supports English, Simplified Chinese and Ja
 
 | App | Changes |
 |---|---|
+| macOS | The appearance setting, only when you choose Auto, Light or Dark in the menu |
 | Codex | Appearance mode and colors in `~/.codex/config.toml` |
 | Claude Code | Nothing in Claude’s settings. The mod reads Tintara’s data folder |
 | Zed | `theme` in `~/.config/zed/settings.json`, and `themes/tintara.json` |
@@ -106,6 +107,8 @@ Tintara’s own records are in `~/Library/Application Support/Tintara`.
 ## Known limitations
 
 - In Claude Code desktop, a new session shows the theme only after you send the first message.
+- Claude Code follows macOS only if the appearance in Claude’s own settings is set to match the system.
+- macOS has no public way to set Auto, so Tintara uses private system functions to change the appearance. A macOS update can break them. The menu then tells you.
 - If Settings Sync is on in Warp or VS Code, the theme settings also reach your other computers. In Warp, a computer without the theme files will probably show a black theme.
 - Tintara does not change VS Code if you already have your own `workbench.colorCustomizations` or similar color settings.
 - An app update can change its settings format. If Tintara does not recognize the format, it leaves the file alone and tells you.

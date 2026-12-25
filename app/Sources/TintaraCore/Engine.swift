@@ -14,7 +14,8 @@ struct Record: Codable, Equatable {
     var isPending = false
     var writtenAt: Date?
 
-    var theme: ThemeGroup? { ThemeGroup.all.first { $0.id == group } }
+    var theme: ThemeGroup? { choice?.theme }
+    var choice: Choice? { group.map { Choice(group: $0, appearance: appearance ?? Self.following) } }
 
     /// 现值是否仍由 Tintara 掌握。写入中断时，每个字段都应是写入前或写入后的值。
     func owns(_ current: Fields) -> Bool {
@@ -39,6 +40,8 @@ struct Change: Codable, Equatable {
     var before: [String: Fields] = [:]
     /// 那次切换之前的选择。旧记录没有这一项。
     var selection: Choice?
+    /// 那次切换之前各应用自己的选择，按 recordKey 存放。各应用的主题可以不同。0.4 的记录没有这一项。
+    var choices: [String: Choice]?
     /// 撤销失败过一次，再失败就放弃，以免挡住更早的记录。
     var isRetry = false
 }
@@ -97,6 +100,7 @@ public final class Engine {
             record.appearance = Record.following
             journal.records[adapter.recordKey] = record
         }
+        defer { fillChoices() }
         guard journal.history == nil else { return }
         var change = Change()
         for adapter in adapters where journal.lastChange?.contains(adapter.id) == true {
@@ -105,6 +109,22 @@ public final class Engine {
         }
         journal.history = change.before.isEmpty ? [] : [change]
         journal.lastChange = nil
+    }
+
+    /// 0.4 的历史只有全局选择。应用在某次切换前的选择，就是上一次涉及它的切换所选的，也就是再下一次切换之前的全局选择。
+    private func fillChoices() {
+        let old = history
+        history = old.enumerated().map { index, change in
+            guard change.choices == nil else { return change }
+            var change = change
+            change.choices = [:]
+            // 与原值相同说明那时还没有接入。
+            for (key, before) in change.before where before != journal.records[key]?.baseline {
+                let last = old[..<index].lastIndex { $0.before[key] != nil }
+                change.choices?[key] = old[last.map { $0 + 1 } ?? index].selection
+            }
+            return change
+        }
     }
 
     private var history: [Change] {
@@ -144,8 +164,22 @@ public final class Engine {
 
     /// force 只用于用户明确选择「重新同步」时。
     public func apply(_ group: ThemeGroup, to ids: Set<String>, force: Bool = false) -> [String: Outcome] {
-        var change = Change(selection: journal.selection)
+        switchThemes(ids, selection: Choice(group: group.id), force: force) { _ in group }
+    }
+
+    /// 让旧版固定过明暗的应用改为跟随 macOS，各自的主题不变。
+    public func follow(_ ids: Set<String>) -> [String: Outcome] {
+        let ids = ids.intersection(pinned.keys)
+        guard !ids.isEmpty else { return [:] }
+        return switchThemes(ids, selection: journal.selection.map { Choice(group: $0.group) }) { journal.records[$0.recordKey]?.theme }
+    }
+
+    private func switchThemes(
+        _ ids: Set<String>, selection: Choice?, force: Bool = false, theme: (any Adapter) -> ThemeGroup?
+    ) -> [String: Outcome] {
+        var change = Change(selection: journal.selection, choices: [:])
         return run(ids) { adapter in
+            guard let group = theme(adapter) else { return .nothing }
             let current = try adapter.read()
             let record = journal.records[adapter.recordKey]
             let isOwned = record?.owns(current) ?? false
@@ -153,13 +187,16 @@ public final class Engine {
             if !isOwned { try adapter.admit(current, written: record?.written) }
             let outcome = try commit(Choice(group: group.id), try adapter.target(for: group), baseline: record?.baseline ?? current, from: current, adapter)
             // 中断后的现值可能只写了一半，撤销应回到那次写入之前。
-            journal.selection = Choice(group: group.id)
-            let before = record.flatMap { $0.isPending && $0.owns(current) ? $0.previous : nil } ?? current
+            let interrupted = record.flatMap { $0.isPending && $0.owns(current) ? $0.previous : nil }
+            let before = interrupted ?? current
             if outcome == .written, adapter.canReturn(to: before) {
                 if !change.before.isEmpty { history.removeLast() }
                 change.before[adapter.recordKey] = before
+                // 中断的那次还没有改动全局选择。
+                change.choices?[adapter.recordKey] = interrupted == nil ? record?.choice : change.selection
                 history.append(change)
             }
+            journal.selection = selection
             return outcome
         }
     }
@@ -171,15 +208,15 @@ public final class Engine {
             guard let record = journal.records[adapter.recordKey], let before = change.before[adapter.recordKey] else { return .nothing }
             let current = try adapter.read()
             guard record.owns(current) else { return .conflict }
-            // 旧版写的值和现在不同，对不上时沿用当时记下的选择。原值不属于任何主题。
+            // 旧版写的值和现在不同，对不上时沿用当时记下的选择。
             let match = try ThemeGroup.all.first { try adapter.target(for: $0) == before }.map { Choice(group: $0.id) }
-            let outcome = try commit(match ?? (before == record.baseline ? nil : change.selection), before, baseline: record.baseline, from: current, adapter)
+            let outcome = try commit(match ?? change.choices?[adapter.recordKey], before, baseline: record.baseline, from: current, adapter)
             journal.selection = change.selection
             return outcome
         }
         let failed = involved.filter { if case .failed = results[$0.id] { true } else { false } }.map(\.recordKey)
         if !failed.isEmpty, !change.isRetry {
-            history.append(Change(before: change.before.filter { failed.contains($0.key) }, selection: change.selection, isRetry: true))
+            history.append(Change(before: change.before.filter { failed.contains($0.key) }, selection: change.selection, choices: change.choices, isRetry: true))
             try? save()
         }
         return results

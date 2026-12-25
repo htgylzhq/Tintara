@@ -11,6 +11,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var snapshot = Snapshot(rows: [], current: nil, undoCount: 0, canRestore: false)
     private var failures: [String: String] = [:]
     private var pending: ThemeGroup?
+    /// 选过 macOS 外观后，要让旧版固定过明暗的应用改为跟随。
+    private var needsFollow = false
     private(set) var isBusy = false
     private var previewWindow: NSWindow?
 
@@ -164,8 +166,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func selectAppearance(_ sender: NSMenuItem) {
         guard let mode = (sender.representedObject as? String).flatMap(Appearance.init), switchMac(to: mode) else { return }
-        // 其余应用本来就跟随系统，只有旧版固定过明暗的要改写。
-        if let current = snapshot.current, !pinned.isEmpty { choose(current) }
+        // 正在写入时快照可能已经过时，等写完再处理。
+        needsFollow = isBusy || !pinned.isEmpty
+        if !isBusy, needsFollow { performPending() }
     }
 
     private func switchMac(to mode: Appearance) -> Bool {
@@ -174,7 +177,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return !macFailed
     }
 
-    private var pinned: [Appearance] { enabled.compactMap { snapshot.pinned[$0] } }
+    /// 有冲突的应用不会被写入，记录里的明暗也已过时，不算在内。
+    private var pinned: [Appearance] {
+        snapshot.rows.filter { enabled.contains($0.id) && $0.status != .conflict }.compactMap { snapshot.pinned[$0.id] }
+    }
 
     private static func confirmUnpin(pinned: Appearance, mac: Appearance) -> Appearance? {
         let alert = NSAlert()
@@ -195,12 +201,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func choose(_ group: ThemeGroup) {
         guard !enabled.isEmpty else { return showSetup() }
         pending = group
-        guard !isBusy else { return }
+        performPending()
+    }
+
+    private func performPending() {
         perform { [self] in
             var results: [String: Outcome] = [:]
-            while let next = pending {
-                results = await controller.apply(next, to: enabled)
-                if pending == next { pending = nil }
+            while pending != nil || needsFollow {
+                if let next = pending {
+                    results = await controller.apply(next, to: enabled)
+                    if pending == next { pending = nil }
+                } else {
+                    needsFollow = false
+                    results.merge(await controller.follow(enabled)) { $1 }
+                }
             }
             return results
         }
@@ -304,7 +318,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             isBusy = false
             rebuild()
             finish?()
-            if let next = pending { choose(next) }
+            if pending != nil || needsFollow { performPending() }
         }
     }
 

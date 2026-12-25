@@ -136,6 +136,52 @@ struct MenuTests {
         #expect(try ClaudeAdapter(sandbox: sandbox).read() == ["theme": "latte"])
     }
 
+    /// Claude Code 停在旧版的柔和深色，Zed 单独换成了自然。
+    private func mixed(_ sandbox: Sandbox) throws {
+        try pinnedDark(sandbox)
+        let engine = try Engine(sandbox: sandbox, adapters: [ClaudeAdapter(sandbox: sandbox), zedAdapter(sandbox)])
+        #expect(engine.apply(.nature, to: ["zed"]) == ["zed": .written])
+    }
+
+    @Test func 只切换外观时各应用保留自己的主题() async throws {
+        let mac = FakeMac(), (delegate, sandbox) = try await start(mac: mac, prepare: mixed)
+        defer { cleanUp(sandbox) }
+        try press(L.light, in: delegate.menu)
+        try await wait { !delegate.isBusy }
+        #expect(try ClaudeAdapter(sandbox: sandbox).read() == ["theme": "latte"])
+        #expect(try zedAdapter(sandbox).read() == zedAdapter(sandbox).target(for: .nature))
+        #expect(delegate.menu.items.first { $0.title.hasPrefix(L.nature) }?.state == .on)
+        try press(L.undo, in: delegate.menu)
+        try await wait { !delegate.isBusy }
+        #expect(try ClaudeAdapter(sandbox: sandbox).read() == ["theme": "latte", "mode": "dark"])
+    }
+
+    @Test func 写入未完成时切换外观不丢刚选的主题() async throws {
+        let mac = FakeMac(), (delegate, sandbox) = try await start(mac: mac, prepare: pinnedDark)
+        defer { cleanUp(sandbox) }
+        delegate.askUnpin = { $1 }
+        try press(L.nature, in: delegate.menu)
+        #expect(delegate.isBusy)
+        try press(L.dark, in: delegate.menu)
+        try await wait { !delegate.isBusy }
+        #expect(try ClaudeAdapter(sandbox: sandbox).read() == ["theme": "sage"])
+        #expect(mac.state.look == .dark)
+    }
+
+    @Test func 冲突的应用不会引出切换系统的询问() async throws {
+        let mac = FakeMac(), (delegate, sandbox) = try await start(mac: mac) { sandbox in
+            try pinnedDark(sandbox)
+            try sandbox.write(Data(#"{"format":1,"version":2,"theme":"latte","large":false}"#.utf8), to: "claude/intent.json")
+        }
+        defer { cleanUp(sandbox) }
+        delegate.askUnpin = { _, _ in Issue.record("冲突的应用不会被写入，不应询问"); return nil }
+        try await wait { titles(delegate).contains(L.pair("Claude Code", L.conflict)) }
+        try press(L.nature, in: delegate.menu)
+        try await wait { !delegate.isBusy }
+        #expect(try zedAdapter(sandbox).read() == zedAdapter(sandbox).target(for: .nature))
+        #expect(mac.state.look == .light)
+    }
+
     @Test func 冲突时默认保留并可手动重新同步() async throws {
         let (delegate, sandbox) = try await start()
         defer { cleanUp(sandbox) }

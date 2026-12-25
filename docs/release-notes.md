@@ -4,6 +4,13 @@ English · [简体中文](release-notes.zh-Hans.md) · [日本語](release-notes
 
 To install Tintara, see the [README](../README.md). To remove it, see [Uninstall Tintara](uninstall.md).
 
+## 0.4.6 (2026-12-25)
+
+- When a switch fails, the menu now says “Failed” instead of “Not changed”. In rare cases, some settings may already have been written.
+- The window for choosing apps now also says that VS Code theme settings reach your other computers if Settings Sync is on.
+- The command in the uninstall guide that looks for leftover files now works in zsh, the default shell on macOS. Before, it could miss files.
+- Clearer wording in the menu and windows. **Restore Previous Colors…** in each app’s submenu is now **Restore Original Colors…**.
+
 ## 0.4.5 (2026-12-25)
 
 - If a switch fails and Tintara cannot read a file to confirm that it was undone, it now keeps the record of your original settings, so you can still restore them.
@@ -35,7 +42,7 @@ To install Tintara, see the [README](../README.md). To remove it, see [Uninstall
 
 ## 0.3.0 (2026-12-25)
 
-- The Claude Code link is now a separate companion mod that comes with the app. It does not depend on other mods and adds no commands.
+- The Claude Code integration is now a separate companion mod that comes with the app. It does not depend on other mods and adds no commands.
 - **Restore Original Colors…** and undoing the first switch now include Claude Code.
 - Claude Code text is no longer enlarged by default. If you already used the larger text, it stays that way.
 
@@ -48,7 +55,7 @@ To install Tintara, see the [README](../README.md). To remove it, see [Uninstall
 
 Everything was tested on one Mac with Apple silicon, running macOS 27.3. The app is set to allow macOS 14 or later, but it has not been run on other versions. `app/build.sh` has only been used to build for Apple silicon.
 
-“Seen on screen” counts the four themes in light and dark, eight looks in total. Eleven of the 35 confirmed looks were seen only in a separate test copy of the app.
+“Seen on screen” counts the four themes in light and dark, eight looks in total. Eleven of the 36 confirmed looks were seen only in a separate test copy of the app.
 
 | App | Tested version | When the theme changes | Seen on screen |
 |---|---|---|---|
@@ -77,7 +84,7 @@ The Claude Code looks were seen before the mod became separate in 0.3.0. With th
 - After you restore Claude Code, it shows its own look. If another mod set your theme before, reopen the session to bring that theme back.
 - If a Claude Code session started before Tintara had set any theme, or the mod was installed while the session was open, that session reads one small file every half second until you reopen it.
 - If Settings Sync is on in Warp or VS Code, the theme settings also reach your other computers. Warp syncs only the path to the theme file, so a computer without that file will probably show a black theme.
-- The first time you connect Warp, Tintara waits about 2 seconds so that Warp can load the theme files.
+- If Warp is running when Tintara adds its theme files, Tintara waits about 2 seconds to give Warp time to load them.
 - An app update can change its settings format. Each new version needs to be tested again.
 - There is no signed or notarized download.
 

@@ -19,7 +19,7 @@ cat > "$app/Info.plist" <<P
 <key>CFBundleName</key><string>Tintara</string>
 <key>CFBundleExecutable</key><string>Tintara</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>0.4.5</string>
+<key>CFBundleShortVersionString</key><string>0.4.6</string>
 <key>CFBundleDevelopmentRegion</key><string>en</string>
 <key>CFBundleLocalizations</key><array><string>en</string><string>zh-Hans</string><string>ja</string></array>
 <key>LSMinimumSystemVersion</key><string>14.0</string>

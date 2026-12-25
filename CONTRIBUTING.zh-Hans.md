@@ -17,7 +17,7 @@ docs/         发布说明、卸载指引和图片
 需要 Swift 6 命令行工具，不需要 Xcode。
 
 ```bash
-cd app && swift test
+swift test --package-path app
 ```
 
 ```bash
@@ -28,13 +28,13 @@ claude plugin test claude-mod
 
 ## 运行时不碰自己的设置
 
-带 `--sandbox` 时，Tintara 只写你指定的文件夹，可以和已安装的版本同时运行：
+只带 `--sandbox` 时，Tintara 只写你指定的文件夹，可以和已安装的版本同时运行：
 
 ```bash
 app/build/Tintara.app/Contents/MacOS/Tintara --sandbox /tmp/tintara-test
 ```
 
-想看其他语言，加上 `-AppleLanguages "(ja)"`。要写某个应用的设置目录（例如一份副本），再加 `--codex-home`、`--zed-config`、`--warp-home` 或 `--vscode-user`。
+想看其他语言，加上 `-AppleLanguages "(ja)"`。要写某个应用的设置目录（例如一份副本），再加 `--codex-home`、`--zed-config`、`--warp-home` 或 `--vscode-user`，Tintara 也会写入那个目录。
 
 ## 改动用户设置的规则
 

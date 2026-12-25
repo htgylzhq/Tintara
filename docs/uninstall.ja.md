@@ -14,15 +14,15 @@ Tintara 0.3.0 以降が対象です。必ず順番どおりに進めてくださ
 |---|---|
 | Codex | Codex を再起動すると反映されます |
 | Zed、Warp、VS Code | すぐに戻るはずです |
-| Claude Code | 開いているセッションがアプリ標準の外観に戻ります |
+| Claude Code | 開いているセッションがアプリ標準の外観に戻るはずです |
 
-「外部で変更されたため一時停止中」と表示されたアプリは、接続後に別の方法でテーマが変更されています。Tintara はその変更を上書きしません。そのアプリの設定で自分でテーマを選び、[残っているものを確認する](#残っているものを確認する)をご覧ください。
+「外部での変更により同期を一時停止中」と表示されたアプリは、接続後に別の方法でテーマが変更されています。Tintara はその変更を上書きしません。そのアプリの設定で自分でテーマを選び、[残っているものを確認する](#残っているものを確認する)をご覧ください。
 
 各アプリの表示が正しいことを確かめてから、次に進んでください。
 
 ## 2. 「ログイン時に起動」をオフにする
 
-メニューの **ログイン時に起動** にチェックが付いている場合は、クリックしてオフにします。アプリを削除する前に行ってください。「システム設定」→「一般」→「ログイン項目」に Tintara がないことを確認できます。
+メニューの **ログイン時に起動** にチェックが付いている場合は、クリックしてオフにします。アプリを削除する前に行ってください。「システム設定」→「一般」→「ログイン項目と機能拡張」に Tintara がないことを確認できます。
 
 ## 3. Tintara を終了する
 
@@ -56,14 +56,14 @@ mv "$HOME/Library/Application Support/Tintara" "$HOME/.Trash/Tintara-data"
 
 ## 残っているものを確認する
 
-次のコマンドで何も表示されなければ、アプリ、データ、テーマファイルはすべて削除されています。
+次のコマンドで、アプリ、データ、テーマファイルが残っていないか調べます。何も表示されなければ、すべて削除されています。各アプリの設定の中身は確認しません。
 
 ```bash
-ls -d ~/Applications/Tintara.app ~/Library/Application\ Support/Tintara ~/.config/zed/themes/tintara.json ~/.warp/themes/tintara-*.yaml 2>/dev/null
+find ~/Applications/Tintara.app ~/Library/Application\ Support/Tintara ~/.config/zed/themes/tintara.json ~/.warp/themes -maxdepth 1 -iname "tintara*" 2>/dev/null
 ```
 
 - 空の `~/.warp/themes` と `~/.config/zed/themes` フォルダが残ることがあります。そのままでも問題なく、削除してもかまいません。
-- 手順 1 でスキップされたアプリには、Tintara の設定が残っている場合があります。VS Code では `settings.json` にある Light Modern と Dark Modern 用の色、Zed と Warp では上記のテーマファイルです。
+- 手順 1 でスキップされたアプリには、Tintara の設定が残っている場合があります。VS Code では `settings.json` のテーマと、Light Modern と Dark Modern 用の色を確認してください。Zed と Warp では、テーマ設定とテーマファイルを確認してください。
 
 ## メニューが開かない場合
 

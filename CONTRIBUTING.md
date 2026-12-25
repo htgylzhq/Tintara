@@ -17,7 +17,7 @@ docs/         Release notes, uninstall guide and images
 You need the Swift 6 command line tools. Xcode is not required.
 
 ```bash
-cd app && swift test
+swift test --package-path app
 ```
 
 ```bash
@@ -28,20 +28,20 @@ claude plugin test claude-mod
 
 ## Run without touching your settings
 
-With `--sandbox`, Tintara writes only to the folder you give it, and it can run next to the installed app:
+With only `--sandbox`, Tintara writes only to the folder you give it. It can run next to the installed app:
 
 ```bash
 app/build/Tintara.app/Contents/MacOS/Tintara --sandbox /tmp/tintara-test
 ```
 
-To see another language, add `-AppleLanguages "(ja)"`. To write to a specific app’s settings folder, for example a copy, add `--codex-home`, `--zed-config`, `--warp-home` or `--vscode-user`.
+To see another language, add `-AppleLanguages "(ja)"`. To write to a specific app’s settings folder, for example a copy, add `--codex-home`, `--zed-config`, `--warp-home` or `--vscode-user`. Tintara then writes to that folder too.
 
 ## Rules for changing people’s settings
 
 - Record the previous value before writing, and read the file back afterwards.
 - If the current value is not what Tintara last wrote, treat it as the person’s own change. Pause that app and do not overwrite it.
 - Change only the theme settings. If the format is not clear, do not write.
-- Adapters only work out which files change, as a list of `Edit` values. `Edit.swift` is the only place that writes and undoes them. It undoes only the files it actually wrote in this run, and only if the whole file still holds what it wrote. Do not guess who wrote something from its contents.
+- Adapters only determine which files to change, as a list of `Edit` values. `Edit.swift` is the only place that writes and undoes them. It undoes only the files it actually wrote in this run, and only if the whole file still holds what it wrote. Do not guess who wrote something from its contents.
 - Do not replace read-only files.
 - Never restart an app or change the macOS appearance.
 - A successful write is not proof that a window changed color. Confirm it on screen before listing an app or version as tested.

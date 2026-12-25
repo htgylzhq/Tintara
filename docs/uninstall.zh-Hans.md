@@ -14,7 +14,7 @@
 |---|---|
 | Codex | 需要你自己重启 Codex 才变回来 |
 | Zed、Warp、VS Code | 应即时变回来 |
-| Claude Code | 已打开的会话清除 Tintara 设的主题，回到应用自带外观 |
+| Claude Code | 已打开的会话清除 Tintara 设的主题，应回到应用自带外观 |
 
 如果某个应用显示“外部修改，已暂停”，说明你在接入后自己改过它的主题，Tintara 不会覆盖。请在那个应用的设置里自己选主题，再看[核对残留](#核对残留)。
 
@@ -22,7 +22,7 @@
 
 ## 2. 关闭登录时启动
 
-如果菜单里的 **登录时启动** 有勾，点一下取消。要在删除应用之前做。之后可在“系统设置 → 通用 → 登录项”里确认没有 Tintara。
+如果菜单里的 **登录时启动** 有勾，点一下取消。要在删除应用之前做。之后可在“系统设置 → 通用 → 登录项与扩展”里确认没有 Tintara。
 
 ## 3. 退出 Tintara
 
@@ -56,14 +56,14 @@ mv "$HOME/Library/Application Support/Tintara" "$HOME/.Trash/Tintara-data"
 
 ## 核对残留
 
-下面的命令没有输出，就说明应用、数据和主题文件都已移除：
+下面的命令查找应用、数据和主题文件，没有输出就说明都已移除。它不检查各应用设置里的内容：
 
 ```bash
-ls -d ~/Applications/Tintara.app ~/Library/Application\ Support/Tintara ~/.config/zed/themes/tintara.json ~/.warp/themes/tintara-*.yaml 2>/dev/null
+find ~/Applications/Tintara.app ~/Library/Application\ Support/Tintara ~/.config/zed/themes/tintara.json ~/.warp/themes -maxdepth 1 -iname "tintara*" 2>/dev/null
 ```
 
 - `~/.warp/themes` 和 `~/.config/zed/themes` 可能留下空文件夹，不影响使用，也可以自己删掉。
-- 第 1 步因“外部修改”跳过的应用，设置里可能还有 Tintara 的内容：VS Code 是 `settings.json` 里针对 Light Modern 和 Dark Modern 的颜色，Zed 和 Warp 是上面列出的主题文件。
+- 第 1 步因“外部修改”跳过的应用，设置里可能还有 Tintara 的内容：VS Code 要看 `settings.json` 里的主题，以及针对 Light Modern 和 Dark Modern 的颜色；Zed 和 Warp 要看主题设置和主题文件。
 
 ## 菜单打不开时手动恢复
 

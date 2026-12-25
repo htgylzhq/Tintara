@@ -79,6 +79,8 @@ struct SetupView: View {
                 Text(L.changes(row.info.changes)).font(.callout).foregroundStyle(.secondary)
                 Text(row.info.effect).font(.callout).foregroundStyle(.secondary)
             }
+            // 放不下时换行，不截断。
+            .fixedSize(horizontal: false, vertical: true)
         }
         .toggleStyle(.checkbox)
         // 已接入的应用即使被卸载，也要能取消。

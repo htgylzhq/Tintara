@@ -21,11 +21,11 @@ public struct VSCodeAdapter: Adapter {
 
     private var settings: ConfigFile { ConfigFile(url: folder.appending(path: "settings.json")) }
 
-    public func target(for selection: Selection) throws -> Fields {
-        let group = selection.group, light = "\"\(VSCodeTheme.light)\"", dark = "\"\(VSCodeTheme.dark)\""
+    public func target(for group: ThemeGroup) throws -> Fields {
+        let light = "\"\(VSCodeTheme.light)\"", dark = "\"\(VSCodeTheme.dark)\""
         return [
-            Self.keys[0]: selection.appearance == .dark ? dark : light,
-            Self.keys[1]: selection.appearance == .system ? "true" : "false",
+            Self.keys[0]: light,
+            Self.keys[1]: "true",
             Self.keys[2]: light,
             Self.keys[3]: dark,
             Self.custom[0]: try VSCodeTheme.colors(for: group),

@@ -11,7 +11,7 @@ public struct ClaudeAdapter: Adapter {
         var version: Int
         var theme: String
         var large: Bool
-        /// 只在强制明暗时写出，旧版模组不认识这个键。
+        /// 旧版固定明暗时写过，只为识别和撤销而保留。
         var mode: String?
 
         var fields: Fields {
@@ -34,11 +34,7 @@ public struct ClaudeAdapter: Adapter {
 
     public init(sandbox: Sandbox) { self.sandbox = sandbox }
 
-    public func target(for selection: Selection) -> Fields {
-        var fields = ["theme": selection.group.id]
-        if selection.appearance != .system { fields["mode"] = selection.appearance.rawValue }
-        return fields
-    }
+    public func target(for group: ThemeGroup) -> Fields { ["theme": group.id] }
 
     private func intent() throws -> Intent? {
         try sandbox.read("claude/intent.json").map {

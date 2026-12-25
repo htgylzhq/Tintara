@@ -36,6 +36,8 @@ app/build/Tintara.app/Contents/MacOS/Tintara --sandbox /tmp/tintara-test
 
 To see another language, add `-AppleLanguages "(ja)"`. To write to a specific app’s settings folder, for example a copy, add `--codex-home`, `--zed-config`, `--warp-home` or `--vscode-user`. Tintara then writes to that folder too.
 
+The macOS appearance items are turned off with `--sandbox`. To turn them on, add `--change-macos`. They then change your whole Mac.
+
 ## Rules for changing people’s settings
 
 - Record the previous value before writing, and read the file back afterwards.
@@ -43,7 +45,7 @@ To see another language, add `-AppleLanguages "(ja)"`. To write to a specific ap
 - Change only the theme settings. If the format is not clear, do not write.
 - Adapters only determine which files to change, as a list of `Edit` values. `Edit.swift` is the only place that writes and undoes them. It undoes only the files it actually wrote in this run, and only if the whole file still holds what it wrote. Do not guess who wrote something from its contents.
 - Do not replace read-only files.
-- Never restart an app or change the macOS appearance.
+- Never restart an app. Change the macOS appearance only when the person chooses it in the menu or in a dialog.
 - A successful write is not proof that a window changed color. Confirm it on screen before listing an app or version as tested.
 
 ## Text and translations

@@ -19,9 +19,8 @@ func 对指定配置执行一次操作() throws {
     }
     let engine = try Engine(sandbox: sandbox, adapters: [adapter])
     let action = live["TINTARA_LIVE_ACTION"]
-    let appearance = live["TINTARA_LIVE_APPEARANCE"].flatMap(Appearance.init) ?? .system
-    let selection = Selection(ThemeGroup.all.first { $0.id == action } ?? .reading, appearance)
-    let result = action == "restore" ? engine.restore([adapter.id]) : engine.apply(selection, to: [adapter.id])
+    let group = ThemeGroup.all.first { $0.id == action } ?? .reading
+    let result = action == "restore" ? engine.restore([adapter.id]) : engine.apply(group, to: [adapter.id])
     print("LIVE", adapter.id, action ?? "", result, engine.status(of: adapter))
     #expect([.written, .unchanged].contains(result[adapter.id]))
 }

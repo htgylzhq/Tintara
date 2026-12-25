@@ -39,11 +39,11 @@ private func files(_ root: URL, except skipped: String = "state/") throws -> [St
 @Test(arguments: [1, 2, 3]) func 连续切换一百次后一致且可逐字节恢复(seed: Int) throws {
     let (box, engine) = try prepared()
     let root = box.sandbox.root
-    var state = UInt64(seed), last = Selection(.reading)
+    var state = UInt64(seed), last = ThemeGroup.reading
     // 固定种子的线性同余，失败时可以重现。
     func next(_ count: Int) -> Int { state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407; return Int(state >> 33) % count }
     for step in 0..<100 {
-        last = Selection.all[next(Selection.all.count)]
+        last = ThemeGroup.all[next(ThemeGroup.all.count)]
         let results = engine.apply(last, to: all)
         #expect(results.values.allSatisfy { $0 == .written || $0 == .unchanged }, "第 \(step) 次 \(results)")
     }
@@ -69,7 +69,7 @@ func 只读文件不被替换且只影响这一个应用(path: String) throws {
     let (box, engine) = try prepared()
     let url = box.sandbox.root.appending(path: path), id = String(path.prefix { $0 != "/" })
     try FileManager.default.setAttributes([.posixPermissions: 0o444], ofItemAtPath: url.path)
-    let results = engine.apply(Selection(.nature, .dark), to: all)
+    let results = engine.apply(.nature, to: all)
     guard case .failed(let reason) = results[id] else { Issue.record("\(id) 应失败，实际 \(results)"); return }
     #expect(!reason.isEmpty)
     #expect(try box.text(path) == settings[path])
@@ -79,7 +79,7 @@ func 只读文件不被替换且只影响这一个应用(path: String) throws {
     #expect(engine.status(of: engine.adapters.first { $0.id == id }!) == .notManaged)
     // 解除只读后重试，只有失败项需要写入。
     try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
-    let retry = engine.apply(Selection(.nature, .dark), to: all)
+    let retry = engine.apply(.nature, to: all)
     #expect(retry[id] == .written && retry.filter { $0.key != id }.values.allSatisfy { $0 == .unchanged })
     #expect(engine.restore(all).values.allSatisfy { $0 == .written })
     #expect(try box.text(path) == settings[path])
@@ -90,7 +90,7 @@ func 只读文件不被替换且只影响这一个应用(path: String) throws {
     let folder = box.sandbox.root.appending(path: id).path, path = settings.keys.first { $0.hasPrefix(id) }!
     try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder)
     defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder) }
-    guard case .failed = engine.apply(Selection(.nature), to: [id])[id] else { Issue.record("应失败"); return }
+    guard case .failed = engine.apply(.nature, to: [id])[id] else { Issue.record("应失败"); return }
     #expect(try box.text(path) == settings[path])
     #expect(try FileManager.default.contentsOfDirectory(atPath: folder).count == 1)
 }
@@ -103,7 +103,7 @@ private struct Crashing: Adapter {
     var id: String { inner.id }
     var name: String { inner.name }
     var recordKey: String { inner.recordKey }
-    func target(for selection: Selection) throws -> Fields { try inner.target(for: selection) }
+    func target(for group: ThemeGroup) throws -> Fields { try inner.target(for: group) }
     func read() throws -> Fields { try inner.read() }
     func status(writtenAt: Date?) -> Status { inner.status(writtenAt: writtenAt) }
     func edits(to fields: Fields, from expected: Fields) throws -> [Edit] {
@@ -131,9 +131,10 @@ func 写入中途崩溃后可继续切换也可恢复(id: String, moment: String
     let (box, _) = try prepared(), images = try Box()
     let root = box.sandbox.root, path = settings.keys.first { $0.hasPrefix(id) }!
     let adapter = adapters(root).first { $0.id == id }!
-    _ = try Engine(sandbox: box.sandbox, adapters: [adapter]).apply(Selection(.reading), to: [id])
+    // 首次接入时 Zed 要写两个文件，才会只写完一半。
+    if moment != "partial" { _ = try Engine(sandbox: box.sandbox, adapters: [adapter]).apply(.reading, to: [id]) }
     let crashing = Crashing(inner: adapter, root: root, images: images.sandbox.root)
-    _ = try Engine(sandbox: box.sandbox, adapters: [crashing]).apply(Selection(.nature, .dark), to: [id])
+    _ = try Engine(sandbox: box.sandbox, adapters: [crashing]).apply(.nature, to: [id])
     /// 把快照放回原处，再像重新启动那样打开。
     func reopen() throws -> Engine {
         let image = images.sandbox.root.appending(path: moment == "partial" ? "before" : moment)
@@ -142,16 +143,16 @@ func 写入中途崩溃后可继续切换也可恢复(id: String, moment: String
         if moment == "partial", id == "zed" {
             // 主题文件已换，设置还没写。
             let file = "zed/themes/tintara.json"
-            try FileManager.default.removeItem(at: root.appending(path: file))
+            try FileManager.default.createDirectory(at: root.appending(path: "zed/themes"), withIntermediateDirectories: true)
             try FileManager.default.copyItem(at: images.sandbox.root.appending(path: "after/\(file)"), to: root.appending(path: file))
         }
         return try Engine(sandbox: Sandbox(root: root), adapters: [adapter])
     }
     let resumed = try reopen()
     #expect(resumed.status(of: adapter) != .conflict)
-    #expect([.written, .unchanged].contains(resumed.apply(Selection(.nature, .dark), to: [id])[id]))
-    #expect(try adapter.read() == adapter.target(for: Selection(.nature, .dark)))
+    #expect([.written, .unchanged].contains(resumed.apply(.nature, to: [id])[id]))
+    #expect(try adapter.read() == adapter.target(for: .nature))
     let restored = try reopen()
-    #expect(restored.restore([id]) == [id: .written])
+    #expect([.written, .unchanged].contains(restored.restore([id])[id]))
     #expect(try box.text(path) == settings[path])
 }

@@ -22,11 +22,11 @@ public struct WarpAdapter: Adapter {
 
     private var settings: ConfigFile { ConfigFile(url: folder.appending(path: "settings.toml")) }
 
-    public func target(for selection: Selection) -> Fields {
-        let light = reference(selection.group, .light), dark = reference(selection.group, .dark)
+    public func target(for group: ThemeGroup) -> Fields {
+        let light = reference(group, .light), dark = reference(group, .dark)
         return Self.files.merging([
-            "theme": selection.appearance == .dark ? dark : light,
-            "system_theme": selection.appearance == .system ? "true" : "false",
+            "theme": light,
+            "system_theme": "true",
             "selected_system_themes": "{ dark = \(dark), light = \(light) }",
         ]) { $1 }
     }
@@ -72,7 +72,9 @@ public struct WarpAdapter: Adapter {
     /// Warp 保存设置时可能改写空格、键序，或把路径缩成文件名，内容相同就不算用户改动。
     private func canonical(_ raw: String, for key: String) -> String {
         guard raw.contains("Tintara"), let found = meaning(raw) else { return raw }
-        return Selection.all.lazy.compactMap { target(for: $0)[key] }.first { meaning($0) == found } ?? raw
+        // 旧版固定为深色时，theme 指向的是深色主题。
+        let known = ThemeGroup.all.flatMap { [target(for: $0)[key], key == "theme" ? reference($0, .dark) : nil] }.compactMap { $0 }
+        return known.first { meaning($0) == found } ?? raw
     }
 
     private func meaning(_ raw: String) -> TOMLValue? {

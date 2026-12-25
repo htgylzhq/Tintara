@@ -6,7 +6,7 @@
 
 ![Tintara 的四组主题，每组都有浅色和深色](docs/images/themes-zh-Hans.png)
 
-- **四组主题，每组都有浅色和深色：** 阅读、自然、复古、柔和。可以跟随系统，也可以固定为浅色或深色。
+- **四组主题，每组都有浅色和深色：** 阅读、自然、复古、柔和。在同一个菜单里把 macOS 切换为自动、浅色或深色，各应用会一起跟随。
 - **大多数应用即时变色。** Codex 需要重启后才会显示新主题。
 - **不乱动你的设置。** 只改主题相关的设置，改之前先记录原来的值。你自己改过某个应用的主题后，Tintara 会暂停该应用，不会覆盖。
 - **随时可以退回。** 可以逐次撤销最近 10 次切换，也可以恢复接入前的配色。
@@ -80,7 +80,7 @@ claude plugin install tintara@tintara
 | 菜单项 | 作用 |
 |---|---|
 | 阅读、自然、复古、柔和 | 切换所有参与的应用 |
-| 跟随系统、浅色、深色 | 设置这些应用的外观，不改 macOS 的外观 |
+| 自动、浅色、深色 | 设置 macOS 的外观，与在“系统设置”里切换相同。参与的应用会跟随。撤销和恢复不影响这一项 |
 | 预览… | 只看效果，不改动任何设置 |
 | 管理应用… | 选择哪些应用参与切换。移除的应用保留当前外观，但撤销和恢复仍会影响它们 |
 | 撤销本次切换 | 退回上一次切换之前 |
@@ -95,6 +95,7 @@ claude plugin install tintara@tintara
 
 | 应用 | 改动 |
 |---|---|
+| macOS | 外观设置，只在你从菜单里选择自动、浅色或深色时改动 |
 | Codex | `~/.codex/config.toml` 中的明暗模式和配色 |
 | Claude Code | 不改 Claude 的设置，由模组读取 Tintara 的数据目录 |
 | Zed | `~/.config/zed/settings.json` 中的 `theme`，以及 `themes/tintara.json` |
@@ -106,6 +107,8 @@ Tintara 自己的记录在 `~/Library/Application Support/Tintara`。
 ## 已知限制
 
 - Claude Code 桌面版的新会话，发出第一条消息后才会变色。
+- Claude 自己的设置里，外观要选跟随系统，Claude Code 才会跟随 macOS。
+- macOS 没有公开的方法可以设置“自动”，所以 Tintara 用系统私有函数切换外观。macOS 更新后可能失效，届时菜单会说明。
 - Warp 或 VS Code 开着设置同步时，主题设置也会同步到你的其他电脑。Warp 在没有主题文件的电脑上，很可能显示黑色主题。
 - VS Code 里已经有自己的 `workbench.colorCustomizations` 等颜色设置时，Tintara 不会改动它。
 - 应用更新后，设置格式可能变化。遇到不认识的格式，Tintara 不会写入，并会告诉你。

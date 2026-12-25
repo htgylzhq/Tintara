@@ -10,9 +10,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let menu = NSMenu()
     private var snapshot = Snapshot(rows: [], current: nil, undoCount: 0, canRestore: false)
     private var failures: [String: String] = [:]
-    private var pending: Selection?
+    private var pending: ThemeGroup?
     private(set) var isBusy = false
     private var previewWindow: NSWindow?
+
+    /// 为 nil 时不能切换 macOS 的外观。
+    private let mac: MacAppearance?
+    private var macFailed = false
+    /// 旧版固定过明暗的应用将要变化时，询问怎么办。返回 nil 表示取消。
+    var askUnpin: @MainActor (_ pinned: Appearance, _ mac: Appearance) -> Appearance? = AppDelegate.confirmUnpin
 
     private let sandbox: Sandbox
     private let isIsolated: Bool
@@ -22,9 +28,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     var enabled: Set<String> { Set(preferences.enabledApps ?? []) }
 
-    init(sandbox: Sandbox, folders: Folders = Folders(), isIsolated: Bool = true) throws {
+    init(sandbox: Sandbox, folders: Folders = Folders(), isIsolated: Bool = true, mac: MacAppearance? = nil) throws {
         self.sandbox = sandbox
         self.isIsolated = isIsolated
+        self.mac = mac
         preferences = try Preferences.load(from: sandbox)
         controller = try Controller(sandbox: sandbox, folders: folders)
     }
@@ -73,15 +80,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let selected = pending ?? snapshot.current
         for group in ThemeGroup.all {
             let item = add(L.pair(group.name, "\(group.light.name) / \(group.dark.name)"), #selector(selectGroup), group.id)
-            item.state = selected?.group == group ? .on : .off
+            item.state = selected == group ? .on : .off
         }
         menu.addItem(.separator())
-        add(L.appearance)
+        let mode = mac?.read().mode
+        // 隔离实例不改 macOS，不算不支持。
+        let note = macFailed ? L.failed(L.macUnchanged) : mac == nil && !isIsolated ? L.macUnavailable : nil
+        add(note.map { L.pair(L.macAppearance, $0) } ?? L.macAppearance)
         for appearance in Appearance.allCases {
             let item = add(appearance.name, #selector(selectAppearance), appearance.rawValue)
-            item.state = selected?.appearance == appearance ? .on : .off
-            // 还没选过主题时，不知道要给哪一组切换明暗。
-            item.isEnabled = selected != nil
+            item.state = mode == appearance ? .on : .off
+            item.isEnabled = mac != nil
         }
         menu.addItem(.separator())
         add(isBusy ? L.switching : L.appStatus)
@@ -142,23 +151,50 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func selectGroup(_ sender: NSMenuItem) {
         guard let group = ThemeGroup.all.first(where: { $0.id == sender.representedObject as? String }) else { return }
+        chooseTheme(group)
+    }
+
+    /// 旧版固定过明暗的应用会改为跟随 macOS，明暗因此要变时先问。
+    private func chooseTheme(_ group: ThemeGroup) {
+        if !isBusy, let look = mac?.read().look, let other = pinned.first(where: { $0 != look }) {
+            guard let answer = askUnpin(other, look), answer == look || switchMac(to: answer) else { return }
+        }
         choose(group)
     }
 
-    /// 换主题时保留当前的外观模式。
-    private func choose(_ group: ThemeGroup) {
-        choose(Selection(group, (pending ?? snapshot.current)?.appearance ?? .system))
+    @objc private func selectAppearance(_ sender: NSMenuItem) {
+        guard let mode = (sender.representedObject as? String).flatMap(Appearance.init), switchMac(to: mode) else { return }
+        // 其余应用本来就跟随系统，只有旧版固定过明暗的要改写。
+        if let current = snapshot.current, !pinned.isEmpty { choose(current) }
     }
 
-    @objc private func selectAppearance(_ sender: NSMenuItem) {
-        guard let appearance = (sender.representedObject as? String).flatMap(Appearance.init), let current = pending ?? snapshot.current else { return }
-        choose(Selection(current.group, appearance))
+    private func switchMac(to mode: Appearance) -> Bool {
+        macFailed = mac?.set(mode) != true
+        rebuild()
+        return !macFailed
+    }
+
+    private var pinned: [Appearance] { enabled.compactMap { snapshot.pinned[$0] } }
+
+    private static func confirmUnpin(pinned: Appearance, mac: Appearance) -> Appearance? {
+        let alert = NSAlert()
+        alert.messageText = L.unpinTitle(mac)
+        alert.informativeText = L.unpinText
+        alert.addButton(withTitle: L.follow)
+        alert.addButton(withTitle: L.switchMac(pinned))
+        alert.addButton(withTitle: L.cancel)
+        NSApp.activate()
+        return switch alert.runModal() {
+        case .alertFirstButtonReturn: mac
+        case .alertSecondButtonReturn: pinned
+        default: nil
+        }
     }
 
     /// 连续点选时只执行最后一次选择。
-    private func choose(_ selection: Selection) {
+    private func choose(_ group: ThemeGroup) {
         guard !enabled.isEmpty else { return showSetup() }
-        pending = selection
+        pending = group
         guard !isBusy else { return }
         perform { [self] in
             var results: [String: Outcome] = [:]
@@ -246,9 +282,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             setupWindow?.close()
             return
         }
-        let selection = snapshot.current ?? Selection(.reading)
+        let group = snapshot.current ?? .reading
         perform { [self] in
-            let results = await controller.apply(selection, to: added)
+            let results = await controller.apply(group, to: added)
             snapshot = await controller.snapshot()
             return results
         } then: { [self] in
@@ -274,7 +310,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func showPreview() {
         if previewWindow == nil {
-            let view = PreviewView(model: PreviewModel()) { [weak self] in self?.choose($0) }
+            let view = PreviewView(model: PreviewModel()) { [weak self] in self?.chooseTheme($0) }
             let window = NSWindow(contentViewController: NSHostingController(rootView: view))
             window.title = L.previewTitle
             window.styleMask = [.titled, .closable, .miniaturizable]

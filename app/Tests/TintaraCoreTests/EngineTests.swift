@@ -29,11 +29,11 @@ final class Box {
     let box = try Box(), zed = ZedAdapter(folder: box.sandbox.root.appending(path: "zed"), isRunning: { true })
     let engine = try Engine(sandbox: box.sandbox, adapters: [zed])
     #expect(engine.status(of: zed) == .notManaged)
-    #expect(engine.apply(Selection(.reading), to: ["zed"]) == ["zed": .written])
-    #expect(engine.apply(Selection(.reading), to: ["zed"]) == ["zed": .unchanged])
-    #expect(engine.apply(Selection(.nature), to: ["zed"]) == ["zed": .written])
+    #expect(engine.apply(.reading, to: ["zed"]) == ["zed": .written])
+    #expect(engine.apply(.reading, to: ["zed"]) == ["zed": .unchanged])
+    #expect(engine.apply(.nature, to: ["zed"]) == ["zed": .written])
     #expect(engine.undo() == ["zed": .written])
-    #expect(engine.current == Selection(.reading))
+    #expect(engine.current == .reading)
     #expect(engine.undoCount == 1)
     #expect(engine.restore(["zed"]) == ["zed": .written])
     #expect(try zed.read().isEmpty)
@@ -42,15 +42,15 @@ final class Box {
 
 @Test func 用户改动不被覆盖且重启后仍能识别() throws {
     let box = try Box(), zed = ZedAdapter(folder: box.sandbox.root.appending(path: "zed"), isRunning: { true })
-    _ = try Engine(sandbox: box.sandbox, adapters: [zed]).apply(Selection(.reading), to: ["zed"])
+    _ = try Engine(sandbox: box.sandbox, adapters: [zed]).apply(.reading, to: ["zed"])
     try box.put("user", "zed/themes/tintara.json")
     let engine = try Engine(sandbox: box.sandbox, adapters: [zed])
     #expect(engine.status(of: zed) == .conflict)
-    #expect(engine.apply(Selection(.nature), to: ["zed"]) == ["zed": .conflict])
+    #expect(engine.apply(.nature, to: ["zed"]) == ["zed": .conflict])
     #expect(engine.undo() == ["zed": .conflict])
     #expect(engine.restore(["zed"]) == ["zed": .conflict])
     #expect(try box.text("zed/themes/tintara.json") == "user")
-    #expect(engine.apply(Selection(.nature), to: ["zed"], force: true) == ["zed": .written])
+    #expect(engine.apply(.nature, to: ["zed"], force: true) == ["zed": .written])
     #expect(engine.undo() == ["zed": .written])
     #expect(try box.text("zed/themes/tintara.json") == "user")
 }
@@ -62,7 +62,7 @@ final class Flaky: Adapter, @unchecked Sendable {
     var value: Fields { read() }
     init() { try! Data("old".utf8).write(to: file.url) }
     deinit { try? FileManager.default.removeItem(at: file.url) }
-    func target(for selection: Selection) -> Fields { ["c": selection.group.id] }
+    func target(for group: ThemeGroup) -> Fields { ["c": group.id] }
     func read() -> Fields { ["c": (try? file.text()) ?? ""] }
     func edits(to fields: Fields, from expected: Fields) throws -> [Edit] {
         if mode != "ok" { throw AdapterError.unavailable("x") }
@@ -74,10 +74,10 @@ final class Flaky: Adapter, @unchecked Sendable {
 @Test func 单项失败不影响其他应用且可重试() throws {
     let box = try Box(), flaky = Flaky(), zed = ZedAdapter(folder: box.sandbox.root.appending(path: "zed"), isRunning: { true })
     let engine = try Engine(sandbox: box.sandbox, adapters: [flaky, zed])
-    #expect(engine.apply(Selection(.reading), to: ["flaky", "zed"]) == ["flaky": .failed("x"), "zed": .written])
+    #expect(engine.apply(.reading, to: ["flaky", "zed"]) == ["flaky": .failed("x"), "zed": .written])
     #expect(engine.status(of: flaky) == .notManaged)
     flaky.mode = "ok"
-    #expect(engine.apply(Selection(.reading), to: ["flaky"]) == ["flaky": .written])
+    #expect(engine.apply(.reading, to: ["flaky"]) == ["flaky": .written])
     #expect(engine.restore(["flaky"]) == ["flaky": .written])
     #expect(flaky.value == ["c": "old"])
 }
@@ -97,7 +97,7 @@ func 撤回不了时保留原值记录(locked: String, mode: Int) throws {
     let target = root.appending(path: locked).path
     let result = ConfigFile.$beforeWrite.withValue({ url in
         if url.lastPathComponent == "settings.json" { try? FileManager.default.setAttributes([.posixPermissions: mode], ofItemAtPath: target) }
-    }) { engine.apply(Selection(.reading), to: ["zed"]) }
+    }) { engine.apply(.reading, to: ["zed"]) }
     try chmod(locked, 0o700)
     try chmod("zed/settings.json", 0o600)
     #expect(result == ["zed": .failed(L.readOnly("settings.json"))])
@@ -111,14 +111,14 @@ func 撤回不了时保留原值记录(locked: String, mode: Int) throws {
 @Test func Claude只按当前版本的回执计数() throws {
     let box = try Box(), claude = ClaudeAdapter(sandbox: box.sandbox)
     let engine = try Engine(sandbox: box.sandbox, adapters: [claude])
-    _ = engine.apply(Selection(.reading), to: ["claude"])
+    _ = engine.apply(.reading, to: ["claude"])
     let first = try box.version()
     #expect(engine.status(of: claude) == .saved(L.waitingForSessions))
     try box.receipt("a", "drawn", first)
     try box.receipt("b", "pending", first)
     try box.receipt("c", "denied", first)
     #expect(engine.status(of: claude) == .drawn(sessions: 1, note: L.list([L.refused(1), L.waiting(1)])))
-    _ = engine.apply(Selection(.nature), to: ["claude"])
+    _ = engine.apply(.nature, to: ["claude"])
     #expect(try box.version() > first)
     #expect(engine.status(of: claude) == .saved(L.waitingForSessions))
     let second = try box.version()
@@ -129,7 +129,7 @@ func 撤回不了时保留原值记录(locked: String, mode: Int) throws {
     #expect(engine.restore(["claude"]) == ["claude": .written])
     #expect(try box.version() > third && box.text("claude/intent.json")!.contains(#""theme":"none""#))
     #expect(engine.status(of: claude) == .notManaged && !engine.canRestore)
-    #expect(engine.apply(Selection(.retro), to: ["claude"]) == ["claude": .written])
+    #expect(engine.apply(.retro, to: ["claude"]) == ["claude": .written])
     #expect(engine.undo() == ["claude": .written] )
     #expect(try claude.read().isEmpty)
 }

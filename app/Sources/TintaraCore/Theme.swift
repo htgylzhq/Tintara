@@ -36,29 +36,17 @@ struct Hues: Sendable, Equatable {
         red: "#F7768E", green: "#9ECE6A", yellow: "#E0AF68", blue: "#7AA2F7", purple: "#BB9AF7", cyan: "#7DCFFF")
 }
 
-/// 外观模式。强制浅色或深色只作用于各应用，不改系统外观。
+/// macOS 的外观模式。各应用一律跟随系统，不单独设置。
 public enum Appearance: String, Sendable, CaseIterable {
-    case system, light, dark
+    case automatic, light, dark
 
     public var name: String {
         switch self {
-        case .system: L.system
+        case .automatic: L.automatic
         case .light: L.light
         case .dark: L.dark
         }
     }
-}
-
-public struct Selection: Sendable, Equatable {
-    public var group: ThemeGroup
-    public var appearance: Appearance
-
-    public init(_ group: ThemeGroup, _ appearance: Appearance = .system) {
-        self.group = group
-        self.appearance = appearance
-    }
-
-    static let all = ThemeGroup.all.flatMap { group in Appearance.allCases.map { Selection(group, $0) } }
 }
 
 public struct ThemeGroup: Sendable, Equatable, Identifiable {

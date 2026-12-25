@@ -26,12 +26,12 @@ private func make(_ settings: String?) throws -> (Box, ZedAdapter, Engine) {
 @Test(arguments: [original, "{}", "{\n  \"tab_size\": 2\n}\n", "{ \"theme\": \"One Light\" }"])
 func Zed设置只改主题项且逐字节恢复(settings: String) throws {
     let (box, zed, engine) = try make(settings)
-    #expect(engine.apply(Selection(.reading), to: ["zed"]) == ["zed": .written])
+    #expect(engine.apply(.reading, to: ["zed"]) == ["zed": .written])
     let connected = try #require(try box.text("zed/settings.json"))
     #expect(connected.contains("Tintara Light"))
-    #expect(try JSONCObject(connected, key: "theme").rawValue == ZedAdapter.settingValue(.system))
+    #expect(try JSONCObject(connected, key: "theme").rawValue == ZedAdapter.settingValue)
     // 接入之后切换不再碰设置文件。
-    #expect(engine.apply(Selection(.nature), to: ["zed"]) == ["zed": .written])
+    #expect(engine.apply(.nature, to: ["zed"]) == ["zed": .written])
     #expect(try box.text("zed/settings.json") == connected)
     #expect(engine.status(of: zed) == .saved(L.refreshes("Zed")))
     #expect(engine.restore(["zed"]) == ["zed": .written])
@@ -41,19 +41,19 @@ func Zed设置只改主题项且逐字节恢复(settings: String) throws {
 
 @Test func Zed在应用内换主题视为用户改动而改其他设置不算() throws {
     let (box, zed, engine) = try make(original)
-    _ = engine.apply(Selection(.reading), to: ["zed"])
+    _ = engine.apply(.reading, to: ["zed"])
     let connected = try #require(try box.text("zed/settings.json"))
     try box.put(connected.replacingOccurrences(of: "https://zed.dev", with: "https://example.com"), "zed/settings.json")
-    #expect(engine.apply(Selection(.nature), to: ["zed"]) == ["zed": .written])
+    #expect(engine.apply(.nature, to: ["zed"]) == ["zed": .written])
     try box.put(connected.replacingOccurrences(of: "Tintara Light", with: "One Light"), "zed/settings.json")
     #expect(engine.status(of: zed) == .conflict)
-    #expect(engine.apply(Selection(.reading), to: ["zed"]) == ["zed": .conflict])
+    #expect(engine.apply(.reading, to: ["zed"]) == ["zed": .conflict])
 }
 
 @Test(arguments: ["{", "[]", "{ \"theme\": }", "{ \"theme\": \"a\", \"theme\": \"b\" }", "{} x"])
 func Zed设置格式不明时不写入(settings: String) throws {
     let (box, _, engine) = try make(settings)
-    guard case .failed = engine.apply(Selection(.reading), to: ["zed"])["zed"] else { Issue.record("应失败"); return }
+    guard case .failed = engine.apply(.reading, to: ["zed"])["zed"] else { Issue.record("应失败"); return }
     #expect(try box.text("zed/settings.json") == settings)
     #expect(try box.text("zed/themes/tintara.json") == nil)
 }
@@ -63,7 +63,7 @@ func Zed设置格式不明时不写入(settings: String) throws {
     try box.put(original, "dotfiles/zed.json")
     let link = try box.sandbox.url("zed/settings.json")
     try FileManager.default.createSymbolicLink(at: link, withDestinationURL: box.sandbox.root.appending(path: "dotfiles/zed.json"))
-    #expect(engine.apply(Selection(.reading), to: ["zed"]) == ["zed": .written])
+    #expect(engine.apply(.reading, to: ["zed"]) == ["zed": .written])
     #expect(try FileManager.default.attributesOfItem(atPath: link.path)[.type] as? FileAttributeType == .typeSymbolicLink)
     #expect(try FileManager.default.attributesOfItem(atPath: link.resolvingSymlinksInPath().path)[.posixPermissions] as? Int == 0o600)
     #expect(try box.text("dotfiles/zed.json")?.contains("Tintara Light") == true)
@@ -86,23 +86,12 @@ func Zed设置格式不明时不写入(settings: String) throws {
     func engine(_ folder: String) throws -> Engine {
         try Engine(sandbox: box.sandbox, adapters: [ZedAdapter(folder: box.sandbox.root.appending(path: folder), isRunning: { false })])
     }
-    #expect(try engine("old").apply(Selection(.reading), to: ["zed"]) == ["zed": .written])
+    #expect(try engine("old").apply(.reading, to: ["zed"]) == ["zed": .written])
     try box.put(original, "new/settings.json")
     let moved = try engine("new")
     #expect(!moved.canRestore)
-    #expect(moved.apply(Selection(.nature), to: ["zed"]) == ["zed": .written])
+    #expect(moved.apply(.nature, to: ["zed"]) == ["zed": .written])
     #expect(moved.restore(["zed"]) == ["zed": .written])
     #expect(try box.text("new/settings.json") == original)
     #expect(try engine("old").canRestore)
-}
-
-@Test func Zed强制明暗与跟随系统的主题名不同() throws {
-    let names = try Appearance.allCases.map { mode in
-        try #require(JSONSerialization.jsonObject(with: Data(ZedAdapter.settingValue(mode).utf8)) as? [String: String])
-    }
-    let file = try ZedTheme.file(for: .nature)
-    for key in ["light", "dark"] {
-        #expect(names[0][key] != names[1][key] && names[0][key] != names[2][key])
-        for name in names { #expect(file.contains("\"name\" : \"\(name[key]!)\"")) }
-    }
 }

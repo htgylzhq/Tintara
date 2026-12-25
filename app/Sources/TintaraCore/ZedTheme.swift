@@ -4,10 +4,6 @@ import Foundation
 enum ZedTheme {
     static let light = "Tintara Light"
     static let dark = "Tintara Dark"
-    /// 强制明暗时用另一组名字，内容相同。Zed 1.33 按主题名判断要不要重画，
-    /// 同名时“深色 → 跟随系统 → 深色”会漏掉最后一次。
-    static let fixedLight = "Tintara Light (Fixed)"
-    static let fixedDark = "Tintara Dark (Fixed)"
 
     static func file(for group: ThemeGroup) throws -> String {
         let root: [String: Any] = [
@@ -15,8 +11,6 @@ enum ZedTheme {
             "themes": [
                 ["name": light, "appearance": "light", "style": style(group.light)],
                 ["name": dark, "appearance": "dark", "style": style(group.dark)],
-                ["name": fixedLight, "appearance": "light", "style": style(group.light)],
-                ["name": fixedDark, "appearance": "dark", "style": style(group.dark)],
             ],
         ]
         let data = try JSONSerialization.data(withJSONObject: root, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])

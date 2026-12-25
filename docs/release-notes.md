@@ -4,6 +4,13 @@ English · [简体中文](release-notes.zh-Hans.md) · [日本語](release-notes
 
 To install Tintara, see the [README](../README.md). To remove it, see [Uninstall Tintara](uninstall.md).
 
+## 0.5.0 (2026-12-25)
+
+- **Auto**, **Light** and **Dark** in the menu now change the appearance of macOS itself, so other apps on your Mac change too. No extra permission is needed.
+- The connected apps now always follow macOS. You can no longer keep them dark while macOS is light, or the other way round.
+- If you had set the apps to light or dark, they stay that way after the update. When you next choose a theme and that would change their look, Tintara asks whether the apps should follow macOS or macOS should switch.
+- Undo and restore change only the apps, not the macOS appearance.
+
 ## 0.4.6 (2026-12-25)
 
 - When a switch fails, the menu now says “Failed” instead of “Not changed”. In rare cases, some settings may already have been written.
@@ -90,7 +97,7 @@ The Claude Code looks were seen before the mod became separate in 0.3.0. With th
 
 ## Not tested yet
 
-- How the apps look after macOS itself switches to dark while Tintara is set to Match System.
+- How Codex, Claude Code and Warp look after macOS itself switches between light and dark. Zed and VS Code were checked in separate test copies, with the Nature theme.
 - How Claude Code desktop looks after you restore the original colors.
 - Turning Launch at Login on and off, and whether it still works after an update.
 - Several VS Code or Codex windows at once, and VS Code projects with their own color settings.

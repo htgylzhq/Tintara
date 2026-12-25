@@ -2,19 +2,19 @@ import Foundation
 
 /// 每个应用独立记录首次接入前的值和上次写入的值。
 struct Record: Codable, Equatable {
+    static let following = "system"
+
     var baseline: Fields
     /// 本次写入前的值，只用来识别中断的写入。
     var previous: Fields?
     var written: Fields
     var group: String?
-    /// 旧记录没有这一项。
+    /// 0.4 可以把应用固定为 light 或 dark，现在只写 system。更旧的记录没有这一项。
     var appearance: String?
     var isPending = false
     var writtenAt: Date?
 
-    var selection: Selection? {
-        ThemeGroup.all.first { $0.id == group }.map { Selection($0, appearance.flatMap(Appearance.init) ?? .system) }
-    }
+    var theme: ThemeGroup? { ThemeGroup.all.first { $0.id == group } }
 
     /// 现值是否仍由 Tintara 掌握。写入中断时，每个字段都应是写入前或写入后的值。
     func owns(_ current: Fields) -> Bool {
@@ -28,16 +28,10 @@ struct Record: Codable, Equatable {
 /// 存进记录的主题选择。
 struct Choice: Codable, Equatable {
     var group: String
-    var appearance: String
+    /// 含义同 Record.appearance。
+    var appearance = Record.following
 
-    init(_ selection: Selection) {
-        group = selection.group.id
-        appearance = selection.appearance.rawValue
-    }
-
-    var selection: Selection? {
-        ThemeGroup.all.first { $0.id == group }.map { Selection($0, Appearance(rawValue: appearance) ?? .system) }
-    }
+    var theme: ThemeGroup? { ThemeGroup.all.first { $0.id == group } }
 }
 
 /// 一次切换之前各应用的值，按 recordKey 存放。
@@ -100,7 +94,7 @@ public final class Engine {
                 record.written[key] = now[key]
                 record.previous?[key] = now[key]
             }
-            record.appearance = Appearance.system.rawValue
+            record.appearance = Record.following
             journal.records[adapter.recordKey] = record
         }
         guard journal.history == nil else { return }
@@ -125,11 +119,16 @@ public final class Engine {
     public var canRestore: Bool { adapters.contains { journal.records[$0.recordKey] != nil } }
 
     /// 最近一次成功切换到的主题，与应用顺序无关。已没有应用使用它时，取其余应用中最近写入的。
-    public var current: Selection? {
+    public var current: ThemeGroup? {
         let used = adapters.compactMap { journal.records[$0.recordKey] }
             .sorted { ($0.writtenAt ?? .distantPast) > ($1.writtenAt ?? .distantPast) }
-            .compactMap(\.selection)
-        return journal.selection?.selection.flatMap { used.contains($0) ? $0 : nil } ?? used.first
+            .compactMap(\.theme)
+        return journal.selection?.theme.flatMap { used.contains($0) ? $0 : nil } ?? used.first
+    }
+
+    /// 旧版固定了明暗、还没有改为跟随系统的应用。撤销到旧版的切换时也会重新出现。
+    public var pinned: [String: Appearance] {
+        adapters.reduce(into: [:]) { $0[$1.id] = journal.records[$1.recordKey]?.appearance.flatMap(Appearance.init) }
     }
 
     public func status(of adapter: any Adapter) -> Status {
@@ -144,7 +143,7 @@ public final class Engine {
     }
 
     /// force 只用于用户明确选择「重新同步」时。
-    public func apply(_ selection: Selection, to ids: Set<String>, force: Bool = false) -> [String: Outcome] {
+    public func apply(_ group: ThemeGroup, to ids: Set<String>, force: Bool = false) -> [String: Outcome] {
         var change = Change(selection: journal.selection)
         return run(ids) { adapter in
             let current = try adapter.read()
@@ -152,9 +151,9 @@ public final class Engine {
             let isOwned = record?.owns(current) ?? false
             if record != nil, !isOwned, !force { return .conflict }
             if !isOwned { try adapter.admit(current, written: record?.written) }
-            let outcome = try commit(selection, try adapter.target(for: selection), baseline: record?.baseline ?? current, from: current, adapter)
+            let outcome = try commit(Choice(group: group.id), try adapter.target(for: group), baseline: record?.baseline ?? current, from: current, adapter)
             // 中断后的现值可能只写了一半，撤销应回到那次写入之前。
-            journal.selection = Choice(selection)
+            journal.selection = Choice(group: group.id)
             let before = record.flatMap { $0.isPending && $0.owns(current) ? $0.previous : nil } ?? current
             if outcome == .written, adapter.canReturn(to: before) {
                 if !change.before.isEmpty { history.removeLast() }
@@ -172,8 +171,9 @@ public final class Engine {
             guard let record = journal.records[adapter.recordKey], let before = change.before[adapter.recordKey] else { return .nothing }
             let current = try adapter.read()
             guard record.owns(current) else { return .conflict }
-            let selection = try Selection.all.first { try adapter.target(for: $0) == before }
-            let outcome = try commit(selection, before, baseline: record.baseline, from: current, adapter)
+            // 旧版写的值和现在不同，对不上时沿用当时记下的选择。原值不属于任何主题。
+            let match = try ThemeGroup.all.first { try adapter.target(for: $0) == before }.map { Choice(group: $0.id) }
+            let outcome = try commit(match ?? (before == record.baseline ? nil : change.selection), before, baseline: record.baseline, from: current, adapter)
             journal.selection = change.selection
             return outcome
         }
@@ -203,11 +203,11 @@ public final class Engine {
     }
 
     private func commit(
-        _ selection: Selection?, _ target: Fields, baseline: Fields, from current: Fields, _ adapter: any Adapter
+        _ choice: Choice?, _ target: Fields, baseline: Fields, from current: Fields, _ adapter: any Adapter
     ) throws -> Outcome {
         let old = journal.records[adapter.recordKey]
         var next = Record(
-            baseline: baseline, written: target, group: selection?.group.id, appearance: (selection?.appearance ?? .system).rawValue)
+            baseline: baseline, written: target, group: choice?.group, appearance: choice?.appearance ?? Record.following)
         guard current != target else {
             next.writtenAt = old?.writtenAt
             journal.records[adapter.recordKey] = next

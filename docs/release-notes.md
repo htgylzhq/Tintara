@@ -4,6 +4,10 @@ English · [简体中文](release-notes.zh-Hans.md) · [日本語](release-notes
 
 To install Tintara, see the [README](../README.md). To remove it, see [Uninstall Tintara](uninstall.md).
 
+## 0.5.1 (2026-12-25)
+
+- With two displays, the menu now opens under its icon when you click it right after moving from the other display. It used to open beside the icon the first time.
+
 ## 0.5.0 (2026-12-25)
 
 - **Auto**, **Light** and **Dark** in the menu now change the appearance of macOS itself, so other apps on your Mac change too. No extra permission is needed.

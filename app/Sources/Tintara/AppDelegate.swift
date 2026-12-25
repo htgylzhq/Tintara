@@ -8,6 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let controller: Controller
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     let menu = NSMenu()
+    private lazy var opener = MenuOpener(frame: { [statusItem] in statusItem.button?.window?.frame }, open: { [weak self] in self?.openMenu() })
     private var snapshot = Snapshot(rows: [], current: nil, undoCount: 0, canRestore: false)
     private var failures: [String: String] = [:]
     private var pending: ThemeGroup?
@@ -52,7 +53,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         statusItem.button?.image = NSImage(systemSymbolName: "circle.lefthalf.filled", accessibilityDescription: "Tintara")
         menu.delegate = self
         menu.autoenablesItems = false
-        statusItem.menu = menu
+        statusItem.button?.target = self
+        statusItem.button?.action = #selector(clickIcon)
+        statusItem.button?.sendAction(on: [.leftMouseDown, .rightMouseDown])
         rebuild()
         Task {
             snapshot = await controller.snapshot()
@@ -62,6 +65,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             rebuild()
         }
+    }
+
+    @objc private func clickIcon() {
+        let isMouse = [.leftMouseDown, .rightMouseDown].contains(NSApp.currentEvent?.type)
+        opener.start(at: isMouse ? NSEvent.mouseLocation : nil)
+    }
+
+    /// 只在弹出期间挂上菜单，否则系统会跳过 clickIcon 直接弹出。
+    private func openMenu() {
+        statusItem.menu = menu
+        statusItem.button?.performClick(nil)
+        statusItem.menu = nil
     }
 
     func menuWillOpen(_: NSMenu) { refresh() }

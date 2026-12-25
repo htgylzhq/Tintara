@@ -45,6 +45,7 @@ actor Controller {
     func apply(_ group: ThemeGroup, to ids: Set<String>, force: Bool = false) -> [String: Outcome] {
         engine.apply(group, to: ids, force: force)
     }
+    func follow(_ ids: Set<String>) -> [String: Outcome] { engine.follow(ids) }
     func undo() -> [String: Outcome] { engine.undo() }
     func restore(_ ids: Set<String>) -> [String: Outcome] { engine.restore(ids) }
 }

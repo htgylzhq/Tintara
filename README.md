@@ -25,7 +25,7 @@ Switch the color theme of Codex, Claude Code, Zed, Warp and VS Code together, fr
 | VS Code | Right away | 1.151.1 |
 | Codex (desktop) | After you restart Codex | 26.1218.51550 |
 
-Other versions may work but have not been tested. In Codex, dark Reading, light Retro, and both looks of Soft have not been checked on screen yet.
+The [release notes](docs/release-notes.md) list a few other tested versions. Any other version may work but has not been tested. In Codex, dark Reading, light Retro, and both looks of Soft have not been checked on screen yet.
 
 ## Install
 
@@ -67,7 +67,7 @@ claude plugin marketplace add ~/Applications/Tintara.app/Contents/Resources/clau
 claude plugin install tintara@tintara
 ```
 
-Then choose **Manage Apps…** in the Tintara menu and check Claude Code. Sessions that were already open need to be reopened.
+Then choose **Manage Apps…** in the Tintara menu, select Claude Code and click **Save**. Sessions that were already open need to be reopened.
 
 The mod is read from inside Tintara.app. If you move the app, uninstall the mod and install it again.
 
@@ -82,12 +82,12 @@ Click the half-filled circle in the menu bar.
 | Reading, Nature, Retro, Soft | Switches all included apps |
 | Match System, Light, Dark | Sets the appearance in those apps, not in macOS |
 | Preview… | Shows the themes without changing anything |
-| Manage Apps… | Chooses which apps are included. Apps you remove keep their current look |
+| Manage Apps… | Chooses which apps are included. Apps you remove keep their current look, but undo and restore still affect them |
 | Undo Last Switch | Goes back one switch |
 | Restore Original Colors… | Brings back the colors from before Tintara and stops managing the apps |
 | Launch at Login | Off by default |
 
-Each app has a submenu with its status and its own **Restore Previous Colors…**.
+Each app has a submenu with its status and its own **Restore Original Colors…**.
 
 Tintara uses your macOS language and supports English, Simplified Chinese and Japanese.
 
@@ -112,7 +112,7 @@ Tintara’s own records are in `~/Library/Application Support/Tintara`.
 
 ## Uninstall
 
-1. Choose **Restore Original Colors…** in the Tintara menu, check that your apps look right, and restart Codex if you use it. Do this first: the records needed to restore are deleted in step 4.
+1. Choose **Restore Original Colors…** in the Tintara menu, then click **Restore**. If you use Codex, restart it. Then check that your apps look right. Do this first: the records needed to restore are deleted in step 4.
 2. Turn off **Launch at Login** if it is on, then quit Tintara.
 3. If you installed the companion mod, remove it:
 

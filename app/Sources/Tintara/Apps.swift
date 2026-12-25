@@ -25,9 +25,9 @@ struct AppInfo: Sendable, Identifiable {
         AppInfo(id: "zed", name: "Zed", bundle: "dev.zed.Zed",
                 changes: L.zedChanges, effect: L.immediate),
         AppInfo(id: "warp", name: "Warp", bundle: "dev.warp.Warp-Stable",
-                changes: L.warpChanges, effect: L.warpEffect),
+                changes: L.warpChanges, effect: L.immediateSynced),
         AppInfo(id: "vscode", name: "VS Code", bundle: "com.microsoft.VSCode",
-                changes: L.vscodeChanges, effect: L.immediate),
+                changes: L.vscodeChanges, effect: L.immediateSynced),
     ] }
 
     /// 不能接入的原因，nil 表示可以接入。只读检查。

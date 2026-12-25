@@ -6,6 +6,6 @@ Lets Claude Code follow the theme you choose in the Tintara menu bar app. There 
 
 - Reads only `~/Library/Application Support/Tintara/claude/intent.json`, and accepts only the four built-in themes.
 - Writes results only to `receipts/` in the same folder, so that Tintara can show the status. It makes no network connections and does not read your conversations.
-- When you restore the original colors in Tintara, the mod clears only the theme it set. Themes set by other mods are not changed.
+- When you restore the original colors in Tintara, the mod clears only the theme it set. It does not change themes set by other mods, but you may need to reopen the session to see them again.
 
 To install, update or remove the mod, see the Tintara README.

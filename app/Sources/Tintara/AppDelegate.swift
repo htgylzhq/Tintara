@@ -124,7 +124,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return item
     }
 
-    private func result(for row: AppRow) -> String { failures[row.id].map(L.unchanged) ?? describe(row.status) }
+    private func result(for row: AppRow) -> String { failures[row.id].map(L.failed) ?? describe(row.status) }
 
     private func describe(_ status: Status) -> String {
         switch status {

@@ -14,15 +14,15 @@ Click the menu bar icon, choose **Restore Original Colors…**, then **Restore**
 |---|---|
 | Codex | Restart Codex to see the change |
 | Zed, Warp, VS Code | Should change back right away |
-| Claude Code | Open sessions go back to the app’s own look |
+| Claude Code | Open sessions should go back to the app’s own look |
 
-If an app shows “Changed outside Tintara, paused”, its theme was changed after you connected it, and Tintara does not overwrite that. Choose a theme in that app’s own settings, then see [Check for leftovers](#check-for-leftovers).
+If an app shows “Paused, theme changed outside Tintara”, its theme was changed after you connected it, and Tintara does not overwrite that. Choose a theme in that app’s own settings, then see [Check for leftovers](#check-for-leftovers).
 
 Check that each app looks right before you go on.
 
 ## 2. Turn off Launch at Login
 
-If **Launch at Login** is checked in the menu, click it to turn it off. Do this before you delete the app. You can check in System Settings → General → Login Items that Tintara is not listed.
+If **Launch at Login** is checked in the menu, click it to turn it off. Do this before you delete the app. You can check in System Settings → General → Login Items & Extensions that Tintara is not listed.
 
 ## 3. Quit Tintara
 
@@ -56,14 +56,14 @@ mv "$HOME/Library/Application Support/Tintara" "$HOME/.Trash/Tintara-data"
 
 ## Check for leftovers
 
-If this command prints nothing, the app, its data and its theme files are gone:
+This command looks for the app, its data and its theme files. If it prints nothing, they are gone. It does not check the settings inside your apps:
 
 ```bash
-ls -d ~/Applications/Tintara.app ~/Library/Application\ Support/Tintara ~/.config/zed/themes/tintara.json ~/.warp/themes/tintara-*.yaml 2>/dev/null
+find ~/Applications/Tintara.app ~/Library/Application\ Support/Tintara ~/.config/zed/themes/tintara.json ~/.warp/themes -maxdepth 1 -iname "tintara*" 2>/dev/null
 ```
 
 - Empty `~/.warp/themes` and `~/.config/zed/themes` folders may remain. They do no harm, and you can delete them.
-- Apps that were skipped in step 1 may still have Tintara’s settings. In VS Code, these are the colors for Light Modern and Dark Modern in `settings.json`. In Zed and Warp, they are the theme files listed above.
+- Apps that were skipped in step 1 may still have Tintara’s settings. In VS Code, check the theme and the colors for Light Modern and Dark Modern in `settings.json`. In Zed and Warp, check the theme setting and the theme files.
 
 ## If the menu does not open
 

@@ -75,6 +75,8 @@ claude plugin install tintara@tintara
 
 メニューバーの半円アイコンをクリックします。
 
+<img src="docs/images/menu-ja.png" width="400" alt="Tintara のメニュー。テーマと外観を選び、各アプリの状態を確認できます">
+
 | メニュー項目 | 動作 |
 |---|---|
 | 読書、自然、レトロ、ソフト | 対象のアプリをまとめて切り替えます |

@@ -75,6 +75,8 @@ The mod is read from inside Tintara.app. If you move the app, uninstall the mod 
 
 Click the half-filled circle in the menu bar.
 
+<img src="docs/images/menu-en.png" width="400" alt="The Tintara menu, with the themes, the appearance and the status of each app">
+
 | Menu item | What it does |
 |---|---|
 | Reading, Nature, Retro, Soft | Switches all included apps |

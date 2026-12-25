@@ -25,7 +25,7 @@ Switch the color theme of Codex, Claude Code, Zed, Warp and VS Code together, fr
 | VS Code | Right away | 1.151.1 |
 | Codex (desktop) | After you restart Codex | 26.1218.51550 |
 
-The [release notes](docs/release-notes.md) list a few other tested versions. Any other version may work but has not been tested. In Codex, dark Reading, light Retro, and both looks of Soft have not been checked on screen yet.
+The [release notes](docs/release-notes.md) list a few other tested versions. Any other version may work but has not been tested.
 
 ## Install
 

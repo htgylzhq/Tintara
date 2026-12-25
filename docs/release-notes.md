@@ -55,7 +55,7 @@ To install Tintara, see the [README](../README.md). To remove it, see [Uninstall
 
 Everything was tested on one Mac with Apple silicon, running macOS 27.3. The app is set to allow macOS 14 or later, but it has not been run on other versions. `app/build.sh` has only been used to build for Apple silicon.
 
-“Seen on screen” counts the four themes in light and dark, eight looks in total. Eleven of the 36 confirmed looks were seen only in a separate test copy of the app.
+“Seen on screen” counts the four themes in light and dark, eight looks in total. All 40 looks have been confirmed. Eleven of them were seen only in a separate test copy of the app.
 
 | App | Tested version | When the theme changes | Seen on screen |
 |---|---|---|---|
@@ -63,7 +63,7 @@ Everything was tested on one Mac with Apple silicon, running macOS 27.3. The app
 | Zed | 1.33.0 | Right away | 8 of 8 |
 | Warp | 0.2026.12.16.08.18.00 | Right away | 8 of 8 |
 | VS Code | 1.151.0, 1.151.1 | Right away | 8 of 8 |
-| Codex (desktop) | 26.1218.51550 | After you restart Codex | 4 of 8 |
+| Codex (desktop) | 26.1218.51550 | After you restart Codex | 8 of 8 |
 
 The Claude Code looks were seen before the mod became separate in 0.3.0. With the separate mod, theme changes were confirmed in Claude Code desktop 20.3155.1, but not for each theme.
 
@@ -91,7 +91,6 @@ The Claude Code looks were seen before the mod became separate in 0.3.0. With th
 ## Not tested yet
 
 - How the apps look after macOS itself switches to dark while Tintara is set to Match System.
-- Dark Reading, light Retro, and both looks of Soft, in Codex.
 - How Claude Code desktop looks after you restore the original colors.
 - Turning Launch at Login on and off, and whether it still works after an update.
 - Several VS Code or Codex windows at once, and VS Code projects with their own color settings.

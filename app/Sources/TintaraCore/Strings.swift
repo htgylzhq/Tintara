@@ -72,7 +72,7 @@ public enum L {
     public static func saved(_ next: String) -> String { t("已保存，\(next)", "Saved, \(next)", "保存済み、\(next)") }
     public static func generated(_ next: String) -> String { t("已生成，\(next)", "Generated, \(next)", "生成済み、\(next)") }
     public static func drawn(_ sessions: Int, _ note: String) -> String {
-        let text = t("\(sessions) 个会话已回报绘制", "\(sessions) \(sessions == 1 ? "session" : "sessions") updated", "\(sessions) 件のセッションに反映済み")
+        let text = t("\(sessions) 个会话已变色", "\(sessions) \(sessions == 1 ? "session" : "sessions") updated", "\(sessions) 件のセッションに反映済み")
         return list([text, note].filter { !$0.isEmpty })
     }
     public static var conflict: String { t("外部修改，已暂停", "Changed outside Tintara, paused", "外部で変更されたため一時停止中") }
@@ -89,7 +89,7 @@ public enum L {
     static var restartCodex: String { t("请自行重启 Codex 后查看", "restart Codex to see it", "Codex を再起動すると反映") }
     static var waitingForSessions: String { t("等待会话回报", "waiting for sessions to respond", "セッションの応答待ち") }
     static func refused(_ count: Int) -> String { t("\(count) 个未接受", "\(count) declined", "\(count) 件は適用不可") }
-    static func waiting(_ count: Int) -> String { t("\(count) 个等待绘制", "\(count) waiting to update", "\(count) 件は反映待ち") }
+    static func waiting(_ count: Int) -> String { t("\(count) 个等待变色", "\(count) waiting to update", "\(count) 件は反映待ち") }
 
     // MARK: 错误
 

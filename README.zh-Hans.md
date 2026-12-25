@@ -75,6 +75,8 @@ claude plugin install tintara@tintara
 
 点菜单栏里的半圆图标。
 
+<img src="docs/images/menu-zh-Hans.png" width="400" alt="Tintara 的菜单，可以选主题和外观，也能看到各应用的状态">
+
 | 菜单项 | 作用 |
 |---|---|
 | 阅读、自然、复古、柔和 | 切换所有参与的应用 |

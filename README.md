@@ -1,0 +1,135 @@
+# Tintara
+
+English · [简体中文](README.zh-Hans.md) · [日本語](README.ja.md)
+
+Switch the color theme of Codex, Claude Code, Zed, Warp and VS Code together, from the macOS menu bar.
+
+![The four Tintara themes, each in light and dark](docs/images/themes-en.png)
+
+- **Four themes, each with a light and a dark look:** Reading, Nature, Retro and Soft. Follow the system appearance, or force light or dark.
+- **Most apps change right away.** Codex picks up the new theme after you restart it.
+- **Your settings stay yours.** Tintara changes only theme settings and records the previous values first. If you change a theme yourself, Tintara pauses that app instead of overwriting it.
+- **Easy to undo.** Step back through your last 10 switches, or restore the colors you had before Tintara.
+- **No network access.** Tintara itself makes no network connections.
+
+> [!NOTE]
+> Tintara is at an early stage. There is no signed download yet, so you build it yourself.
+
+## Supported apps
+
+| App | When the theme changes | Tested version |
+|---|---|---|
+| Claude Code (desktop) | Right away, with the [companion mod](#connect-claude-code) | 20.3155.1 |
+| Zed | Right away | 1.33.0 |
+| Warp | Right away | 0.2026.12.16.08.18.00 |
+| VS Code | Right away | 1.151.1 |
+| Codex (desktop) | After you restart Codex | 26.1218.51550 |
+
+Other versions may work but have not been tested. In Codex, dark Reading, light Retro, and both looks of Soft have not been checked on screen yet.
+
+## Install
+
+You need macOS 14 or later and the Swift 6 command line tools (`xcode-select --install`). Xcode is not required. Tintara has only been run on macOS 27.3 with Apple silicon.
+
+Download the source code, open its folder in Terminal, then build the app:
+
+```bash
+./app/build.sh
+```
+
+Copy it to your Applications folder:
+
+```bash
+mkdir -p ~/Applications && ditto app/build/Tintara.app ~/Applications/Tintara.app
+```
+
+Open it:
+
+```bash
+open ~/Applications/Tintara.app
+```
+
+On first launch, choose which apps to connect. Nothing is changed until you do.
+
+<img src="docs/images/setup-en.png" width="480" alt="The window for choosing which apps to connect">
+
+To update, quit Tintara from its menu, then repeat these steps.
+
+### Connect Claude Code
+
+Claude Code needs a small companion mod, which comes with Tintara.app. Install it with Claude Code’s own plugin commands:
+
+```bash
+claude plugin marketplace add ~/Applications/Tintara.app/Contents/Resources/claude-mod
+```
+
+```bash
+claude plugin install tintara@tintara
+```
+
+Then choose **Manage Apps…** in the Tintara menu and check Claude Code. Sessions that were already open need to be reopened.
+
+The mod is read from inside Tintara.app. If you move the app, uninstall the mod and install it again.
+
+## Use
+
+Click the half-filled circle in the menu bar.
+
+| Menu item | What it does |
+|---|---|
+| Reading, Nature, Retro, Soft | Switches all included apps |
+| Match System, Light, Dark | Sets the appearance in those apps, not in macOS |
+| Preview… | Shows the themes without changing anything |
+| Manage Apps… | Chooses which apps are included. Apps you remove keep their current look |
+| Undo Last Switch | Goes back one switch |
+| Restore Original Colors… | Brings back the colors from before Tintara and stops managing the apps |
+| Launch at Login | Off by default |
+
+Each app has a submenu with its status and its own **Restore Previous Colors…**.
+
+Tintara uses your macOS language and supports English, Simplified Chinese and Japanese.
+
+## What Tintara changes
+
+| App | Changes |
+|---|---|
+| Codex | Appearance mode and colors in `~/.codex/config.toml` |
+| Claude Code | Nothing in Claude’s settings. The mod reads Tintara’s data folder |
+| Zed | `theme` in `~/.config/zed/settings.json`, and `themes/tintara.json` |
+| Warp | Three theme settings in `~/.warp/settings.toml`, and eight `themes/tintara-*.yaml` files |
+| VS Code | Seven theme settings in your user `settings.json` |
+
+Tintara’s own records are in `~/Library/Application Support/Tintara`.
+
+## Known limitations
+
+- In Claude Code desktop, a new session shows the theme only after you send the first message.
+- If Settings Sync is on in Warp or VS Code, the theme settings also reach your other computers. In Warp, a computer without the theme files will probably show a black theme.
+- Tintara does not change VS Code if you already have your own `workbench.colorCustomizations` or similar color settings.
+- An app update can change its settings format. If Tintara does not recognize the format, it leaves the file alone and tells you.
+
+## Uninstall
+
+1. Choose **Restore Original Colors…** in the Tintara menu, check that your apps look right, and restart Codex if you use it. Do this first: the records needed to restore are deleted in step 4.
+2. Turn off **Launch at Login** if it is on, then quit Tintara.
+3. If you installed the companion mod, remove it:
+
+   ```bash
+   claude plugin uninstall tintara@tintara
+   ```
+
+   ```bash
+   claude plugin marketplace remove tintara
+   ```
+
+4. Move `~/Applications/Tintara.app` and `~/Library/Application Support/Tintara` to the Trash.
+
+For more detail, see [Uninstall Tintara](docs/uninstall.md). Test results are in the [release notes](docs/release-notes.md).
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Tintara is an independent project and is not affiliated with the makers of the apps it supports.
+
+## License
+
+[MIT](LICENSE), except for two files from Claude Code. See [third-party notices](THIRD_PARTY_NOTICES.md), which also credit the color palettes.

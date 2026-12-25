@@ -1,0 +1,290 @@
+import AppKit
+import ServiceManagement
+import SwiftUI
+import TintaraCore
+
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+    private let controller: Controller
+    private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+    let menu = NSMenu()
+    private var snapshot = Snapshot(rows: [], current: nil, undoCount: 0, canRestore: false)
+    private var failures: [String: String] = [:]
+    private var pending: Selection?
+    private(set) var isBusy = false
+    private var previewWindow: NSWindow?
+
+    private let sandbox: Sandbox
+    private let isIsolated: Bool
+    private var preferences: Preferences
+    private(set) var setup: SetupModel?
+    private var setupWindow: NSWindow?
+
+    var enabled: Set<String> { Set(preferences.enabledApps ?? []) }
+
+    init(sandbox: Sandbox, folders: Folders = Folders(), isIsolated: Bool = true) throws {
+        self.sandbox = sandbox
+        self.isIsolated = isIsolated
+        preferences = try Preferences.load(from: sandbox)
+        controller = try Controller(sandbox: sandbox, folders: folders)
+    }
+
+    private func enable(_ ids: Set<String>) {
+        preferences.enabledApps = ids.sorted()
+        do { try preferences.save(to: sandbox) } catch { show(error) }
+    }
+
+    private func show(_ error: Error) {
+        NSApp.activate()
+        NSAlert(error: error).runModal()
+    }
+
+    func applicationDidFinishLaunching(_: Notification) {
+        statusItem.button?.image = NSImage(systemSymbolName: "circle.lefthalf.filled", accessibilityDescription: "Tintara")
+        menu.delegate = self
+        menu.autoenablesItems = false
+        statusItem.menu = menu
+        rebuild()
+        Task {
+            snapshot = await controller.snapshot()
+            if preferences.enabledApps == nil {
+                // 升级前已经接入过的应用直接沿用，不再询问。
+                if snapshot.managed.isEmpty { showSetup() } else { enable(snapshot.managed) }
+            }
+            rebuild()
+        }
+    }
+
+    func menuWillOpen(_: NSMenu) { refresh() }
+
+    private func refresh() {
+        Task {
+            snapshot = await controller.snapshot()
+            rebuild()
+        }
+    }
+
+    // MARK: 菜单
+
+    private func rebuild() {
+        menu.removeAllItems()
+        add(isIsolated ? L.isolated : "Tintara")
+        menu.addItem(.separator())
+        let selected = pending ?? snapshot.current
+        for group in ThemeGroup.all {
+            let item = add(L.pair(group.name, "\(group.light.name) / \(group.dark.name)"), #selector(selectGroup), group.id)
+            item.state = selected?.group == group ? .on : .off
+        }
+        menu.addItem(.separator())
+        add(L.appearance)
+        for appearance in Appearance.allCases {
+            let item = add(appearance.name, #selector(selectAppearance), appearance.rawValue)
+            item.state = selected?.appearance == appearance ? .on : .off
+            // 还没选过主题时，不知道要给哪一组切换明暗。
+            item.isEnabled = selected != nil
+        }
+        menu.addItem(.separator())
+        add(isBusy ? L.switching : L.appStatus)
+        for row in snapshot.rows { menu.addItem(item(for: row)) }
+        menu.addItem(.separator())
+        add(L.preview, #selector(showPreview))
+        add(L.manageAppsItem, #selector(showSetup)).isEnabled = !isBusy
+        add(L.undo(snapshot.undoCount), #selector(undo)).isEnabled = snapshot.undoCount > 0 && !isBusy
+        add(L.restoreAllItem, #selector(restoreAll)).isEnabled = snapshot.canRestore && !isBusy
+        menu.addItem(.separator())
+        let login = add(L.launchAtLogin, #selector(toggleLogin))
+        login.state = SMAppService.mainApp.status == .enabled ? .on : .off
+        // 隔离实例不改系统登录项。
+        login.isEnabled = !isIsolated
+        add(L.quit, #selector(quit))
+    }
+
+    @discardableResult
+    private func add(_ title: String, _ action: Selector? = nil, _ value: String? = nil, to target: NSMenu? = nil) -> NSMenuItem {
+        let item = (target ?? menu).addItem(withTitle: title, action: action, keyEquivalent: "")
+        item.target = self
+        item.representedObject = value
+        item.isEnabled = action != nil
+        return item
+    }
+
+    private func item(for row: AppRow) -> NSMenuItem {
+        let isEnabled = enabled.contains(row.id)
+        let text = isEnabled ? result(for: row) : L.notIncluded
+        let item = NSMenuItem(title: L.pair(row.name, text), action: nil, keyEquivalent: "")
+        let submenu = NSMenu()
+        submenu.autoenablesItems = false
+        add(L.include, #selector(toggleApp), row.id, to: submenu).state = isEnabled ? .on : .off
+        if row.status == .conflict {
+            add(L.keepMine, to: submenu)
+            add(L.resync, #selector(resync), row.id, to: submenu).isEnabled = !isBusy && snapshot.current != nil
+        }
+        if snapshot.managed.contains(row.id) { add(L.restoreOneItem, #selector(restoreOne), row.id, to: submenu).isEnabled = !isBusy }
+        item.submenu = submenu
+        return item
+    }
+
+    private func result(for row: AppRow) -> String { failures[row.id].map(L.unchanged) ?? describe(row.status) }
+
+    private func describe(_ status: Status) -> String {
+        switch status {
+        case .notManaged: L.notApplied
+        case .saved(let next): L.saved(next)
+        case .generated(let next): L.generated(next)
+        case .drawn(let sessions, let note): L.drawn(sessions, note)
+        case .conflict: L.conflict
+        case .interrupted: L.interrupted
+        case .failed(let reason): L.unreadable(reason)
+        }
+    }
+
+    // MARK: 操作
+
+    @objc private func selectGroup(_ sender: NSMenuItem) {
+        guard let group = ThemeGroup.all.first(where: { $0.id == sender.representedObject as? String }) else { return }
+        choose(group)
+    }
+
+    /// 换主题时保留当前的外观模式。
+    private func choose(_ group: ThemeGroup) {
+        choose(Selection(group, (pending ?? snapshot.current)?.appearance ?? .system))
+    }
+
+    @objc private func selectAppearance(_ sender: NSMenuItem) {
+        guard let appearance = (sender.representedObject as? String).flatMap(Appearance.init), let current = pending ?? snapshot.current else { return }
+        choose(Selection(current.group, appearance))
+    }
+
+    /// 连续点选时只执行最后一次选择。
+    private func choose(_ selection: Selection) {
+        guard !enabled.isEmpty else { return showSetup() }
+        pending = selection
+        guard !isBusy else { return }
+        perform { [self] in
+            var results: [String: Outcome] = [:]
+            while let next = pending {
+                results = await controller.apply(next, to: enabled)
+                if pending == next { pending = nil }
+            }
+            return results
+        }
+    }
+
+    @objc private func toggleApp(_ sender: NSMenuItem) {
+        guard let id = sender.representedObject as? String else { return }
+        enable(enabled.symmetricDifference([id]))
+        rebuild()
+    }
+
+    @objc private func resync(_ sender: NSMenuItem) {
+        guard let id = sender.representedObject as? String, let current = snapshot.current else { return }
+        perform { await self.controller.apply(current, to: [id], force: true) }
+    }
+
+    @objc private func undo() { perform { await self.controller.undo() } }
+
+    @objc private func restoreAll() { confirmRestore(L.restoreAllTitle, Set(snapshot.rows.map(\.id))) }
+
+    @objc private func restoreOne(_ sender: NSMenuItem) {
+        guard let row = snapshot.rows.first(where: { $0.id == sender.representedObject as? String }) else { return }
+        confirmRestore(L.restoreTitle(row.name), [row.id])
+    }
+
+    private func confirmRestore(_ title: String, _ ids: Set<String>) {
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = L.restoreText
+        alert.addButton(withTitle: L.restore)
+        alert.addButton(withTitle: L.cancel)
+        NSApp.activate()
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        restore(ids)
+    }
+
+    func restore(_ ids: Set<String>) {
+        perform { [self] in
+            let results = await controller.restore(ids)
+            enable(enabled.subtracting(results.filter { [.written, .unchanged].contains($0.value) }.keys))
+            return results
+        }
+    }
+
+    @objc private func toggleLogin() {
+        do {
+            if SMAppService.mainApp.status == .enabled { try SMAppService.mainApp.unregister() } else { try SMAppService.mainApp.register() }
+        } catch { show(error) }
+        rebuild()
+    }
+
+    // MARK: 接入
+
+    @objc private func showSetup() {
+        if let setupWindow, setupWindow.isVisible {
+            NSApp.activate()
+            return setupWindow.makeKeyAndOrderFront(nil)
+        }
+        let model = SetupModel.detect(connected: preferences.enabledApps.map(Set.init))
+        let view = SetupView(model: model, submit: { [weak self] in self?.connect($0) }, close: { [weak self] in self?.setupWindow?.close() })
+        let window = NSWindow(contentViewController: NSHostingController(rootView: view))
+        window.title = "Tintara"
+        window.styleMask = [.titled, .closable]
+        window.isReleasedWhenClosed = false
+        window.center()
+        setup = model
+        setupWindow = window
+        NSApp.activate()
+        window.makeKeyAndOrderFront(nil)
+    }
+
+    /// 只写入新勾选的应用。取消勾选的停止同步，保留外观。
+    func connect(_ chosen: Set<String>) {
+        guard !isBusy else { return }
+        let added = chosen.subtracting(enabled)
+        enable(chosen)
+        guard !added.isEmpty else {
+            rebuild()
+            setupWindow?.close()
+            return
+        }
+        let selection = snapshot.current ?? Selection(.reading)
+        perform { [self] in
+            let results = await controller.apply(selection, to: added)
+            snapshot = await controller.snapshot()
+            return results
+        } then: { [self] in
+            setup?.results = Dictionary(uniqueKeysWithValues: snapshot.rows.filter { added.contains($0.id) }.map { ($0.id, result(for: $0)) })
+        }
+    }
+
+    private func perform(_ operation: @escaping @MainActor () async -> [String: Outcome], then finish: (@MainActor () -> Void)? = nil) {
+        guard !isBusy else { return }
+        isBusy = true
+        rebuild()
+        Task {
+            for (id, outcome) in await operation() {
+                if case .failed(let reason) = outcome { failures[id] = reason } else { failures[id] = nil }
+            }
+            snapshot = await controller.snapshot()
+            isBusy = false
+            rebuild()
+            finish?()
+            if let next = pending { choose(next) }
+        }
+    }
+
+    @objc private func showPreview() {
+        if previewWindow == nil {
+            let view = PreviewView(model: PreviewModel()) { [weak self] in self?.choose($0) }
+            let window = NSWindow(contentViewController: NSHostingController(rootView: view))
+            window.title = L.previewTitle
+            window.styleMask = [.titled, .closable, .miniaturizable]
+            window.isReleasedWhenClosed = false
+            window.center()
+            previewWindow = window
+        }
+        NSApp.activate()
+        previewWindow?.makeKeyAndOrderFront(nil)
+    }
+
+    @objc private func quit() { NSApp.terminate(nil) }
+}

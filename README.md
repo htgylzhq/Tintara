@@ -31,7 +31,13 @@ The [release notes](docs/release-notes.md) list a few other tested versions. Any
 
 You need macOS 14 or later and the Swift 6 command line tools (`xcode-select --install`). Xcode is not required. Tintara has only been run on macOS 27.3 with Apple silicon.
 
-Download the source code, open its folder in Terminal, then build the app:
+Download the source code:
+
+```bash
+git clone https://github.com/htgylzhq/Tintara.git && cd Tintara
+```
+
+Build the app:
 
 ```bash
 ./app/build.sh

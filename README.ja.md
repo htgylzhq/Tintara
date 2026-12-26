@@ -31,7 +31,13 @@ macOS のメニューバーから、Codex、Claude Code、Zed、Warp、VS Code �
 
 macOS 14 以降と、Swift 6 のコマンドラインツール（`xcode-select --install`）が必要です。Xcode は不要です。動作を確認しているのは、Apple シリコン搭載 Mac の macOS 27.3 だけです。
 
-ソースコードをダウンロードし、ターミナルでそのフォルダに移動してビルドします。
+ソースコードをダウンロードします。
+
+```bash
+git clone https://github.com/htgylzhq/Tintara.git && cd Tintara
+```
+
+ビルドします。
 
 ```bash
 ./app/build.sh

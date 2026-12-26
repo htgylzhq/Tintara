@@ -10,6 +10,7 @@ Code comments and test names are in Chinese.
 app/          Swift menu bar app, core library and tests
 claude-mod/   Companion mod for Claude Code, bundled into Tintara.app
 docs/         Release notes, uninstall guide and images
+scripts/      Check of the installed mod in real sessions
 ```
 
 ## Build and test
@@ -22,6 +23,12 @@ swift test --package-path app
 
 ```bash
 claude plugin test claude-mod
+```
+
+Install the mod in temporary home folders and check that real terminal sessions receive each switch. It does not sign in or send messages:
+
+```bash
+scripts/test_installed_mod.py
 ```
 
 `app/build.sh` creates `app/build/Tintara.app` with an ad hoc signature.

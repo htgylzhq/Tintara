@@ -29,3 +29,4 @@ jobs:
       - uses: actions/checkout@v7
       - run: npm install --global @anthropic-ai/claude-code@2.1.332
       - run: claude plugin test claude-mod
+      - run: python3 scripts/test_installed_mod.py

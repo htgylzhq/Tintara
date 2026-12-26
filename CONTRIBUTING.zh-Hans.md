@@ -10,6 +10,7 @@
 app/          Swift 菜单栏程序、核心库和测试
 claude-mod/   Claude Code 联动模组，打包进 Tintara.app
 docs/         发布说明、卸载指引和图片
+scripts/      在真实会话里检查装好的模组
 ```
 
 ## 构建和测试
@@ -22,6 +23,12 @@ swift test --package-path app
 
 ```bash
 claude plugin test claude-mod
+```
+
+在临时主目录里安装模组，检查真实的终端会话能否收到每次切换。不登录，也不发消息：
+
+```bash
+scripts/test_installed_mod.py
 ```
 
 `app/build.sh` 生成临时签名的 `app/build/Tintara.app`。

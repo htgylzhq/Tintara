@@ -31,7 +31,13 @@
 
 需要 macOS 14 或更高版本，以及 Swift 6 命令行工具（`xcode-select --install`），不需要 Xcode。目前只在搭载 Apple 芯片的 macOS 27.3 上运行过。
 
-下载源码，在终端里进入源码文件夹，然后构建：
+下载源码：
+
+```bash
+git clone https://github.com/htgylzhq/Tintara.git && cd Tintara
+```
+
+构建：
 
 ```bash
 ./app/build.sh
